@@ -1,7 +1,7 @@
 import './style.css'
 import { Camera } from '../hand-camera'
-import { songs, length, type Side } from './music'
-import { Drummer, Run, windowSeconds, type Grade } from './play'
+import { songs, length, type Note } from './music'
+import { Paws, Run, selected, type Grade } from './play'
 import { Soundtrack } from './sound'
 import { Stage } from './stage'
 import { Lanes } from './lanes'
@@ -23,7 +23,7 @@ const music = new Soundtrack()
 const stage = new Stage(document.querySelector('#sky')!)
 const lanes = new Lanes(document.querySelector('#lanes')!)
 let camera: Camera | undefined
-let drummer = new Drummer()
+let paws = new Paws()
 let index = 0,
   song: (typeof songs)[number] = songs[0],
   step = 60 / song.bpm
@@ -35,7 +35,7 @@ let version = 0,
   lastBoth = 0,
   lastDraw = 0
 const two = (n: number) => String(n).padStart(2, '0')
-const record = () => 'paw-beat-v1-' + song.id
+const record = () => 'paw-beat-v2-' + song.id
 function best() {
   try {
     return Number(localStorage.getItem(record())) || 0
@@ -85,12 +85,12 @@ function home() {
   show('help', !phone)
   show('demos', true)
 }
-function hit(side: Side, grade: Grade) {
+function hit(note: Note, grade: Grade) {
   const t = performance.now() / 1000
-  lanes.flash(side, grade, t)
+  lanes.flash(note, grade, t)
   if (grade !== 'miss') {
-    stage.hit(side, t)
-    music.hit(side)
+    stage.hit(note.side, t)
+    if (!note.sustain) music.hit(note.side)
   }
 }
 
@@ -101,6 +101,7 @@ function play() {
   label('mode', autoplay ? 'AUTO PLAY' : 'SCORE')
   label('track', song.title)
   show('game', true)
+  lanes.reset()
   show('seen', !autoplay)
   for (const id of ['help', 'console', 'demos']) show(id, false)
   music.play(offset, step)
@@ -129,23 +130,15 @@ function calibrate(session: number) {
     hand.style.left = i ? '75%' : '25%'
     hand.style.top = '50%'
   })
-  drummer = new Drummer()
+  paws = new Paws()
   let stable = 0
   camera = new Camera()
   camera.sampleInterval = 18
   void camera.open(
-    ({ points, angle }, capturedAt) => {
+    ({ points }, capturedAt) => {
       if (session !== version) return
-      const both = angle !== null
-      if (both) lastBoth = capturedAt
-      drummer.sample(points, capturedAt, (side) => {
-        if (phase !== 'playing') return
-        const time = music.time() - (performance.now() - capturedAt) / 1000
-        if (time < offset - windowSeconds) return
-        const grade = run.strike(side, time)
-        if (grade) hit(side, grade)
-        else stage.hit(side, performance.now() / 1000)
-      })
+      const both = paws.sample(points, capturedAt, phase === 'setup')
+      if (points.length === 2) lastBoth = capturedAt
       if (phase !== 'setup') return
       for (const [i, hand] of hands.entries()) {
         const point = points.length === 1 ? (Number(points[0].x >= 0.5) === i ? points[0] : null) : points[i]
@@ -160,10 +153,10 @@ function calibrate(session: number) {
       label(
         'status',
         both
-          ? 'マークが下の輪に重なったら、同じ側の手をサッと下げよう。'
+          ? 'そのままキープ！ 開始後は手を左右に動かしてキャッチ。'
           : '左右の手のひらをカメラに向けてください。',
       )
-      if (stable && capturedAt - stable >= 950) play()
+      if (stable && capturedAt - stable >= 1250) play()
     },
     (reason) => {
       if (session === version) fail(reason)
@@ -201,8 +194,11 @@ function finish() {
   stop()
   phase = 'finished'
   if (autoplay) {
-    dialog('お手本はここまで！', '両手をカメラに映して、左右のドラムを叩いてみよう。', 'カメラでスタート', () =>
-      start(false),
+    dialog(
+      'お手本はここまで！',
+      '両手を左右に動かして、降ってくるノーツをキャッチしよう。',
+      'カメラでスタート',
+      () => start(false),
     )
     return
   }
@@ -239,20 +235,21 @@ function frame(now: number) {
   if (phase !== 'playing') {
     if (!el('game').hidden || now - lastDraw < 32) return
     lastDraw = now
-    stage.draw(t, t / step, index, true, false, reduced.matches)
+    stage.draw(t, t / step, index, true, reduced.matches)
     return
   }
   const time = music.time()
   const lead = offset - time
   const counting = lead > 0.005
+  const cursors = autoplay ? run.demo(time) : paws.at(now)
   if (!autoplay) {
     const hands = el('seen').children
-    for (const i of [0, 1] as const) hands[i].classList.toggle('on', drummer.seen(i, now))
-    if (now - lastBoth > 1750) return pause('両手が見えなくなったので、曲を止めました。')
+    for (const i of [0, 1] as const) hands[i].classList.toggle('on', selected(cursors[i]) !== -1)
+    if (now - lastBoth > 1750) return pause('手が見えなくなったので、曲を止めました。')
   }
-  if (!counting) run.advance(time, autoplay, hit)
-  stage.draw(t, time / step, index, false, autoplay, reduced.matches)
-  lanes.draw(run, time, step, t, reduced.matches)
+  if (!counting) run.advance(time, cursors, autoplay, hit)
+  stage.draw(t, time / step, index, false, reduced.matches)
+  lanes.draw(run, time, step, t, cursors, reduced.matches)
   label('count', counting ? String(Math.min(4, Math.ceil(lead / step))) : '')
   label('score', String(run.score).padStart(6, '0'))
   show('combo', !counting && run.combo > 1)
@@ -262,7 +259,7 @@ function frame(now: number) {
   if (time >= length(song)) finish()
 }
 
-el('help').onclick = () => dialog('両手でエアドラム', '', 'お手本を見る', () => start(true), 'guide')
+el('help').onclick = () => dialog('ノーツをキャッチ！', '', 'お手本を見る', () => start(true), 'guide')
 el('prev').onclick = () => select(index - 1)
 el('next-song').onclick = () => select(index + 1)
 el('start').onclick = () => start(false)

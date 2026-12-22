@@ -2,96 +2,151 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { songs, chart, length } from '../src/beat/music.ts'
-import { Run, Drummer } from '../src/beat/play.ts'
+import { Run, Paws, selected } from '../src/beat/play.ts'
 
-test('three original tracks with playable, progressively denser charts and a final unison', async () => {
-  let count = 0
+const pair = (l, r, age = 0) => [
+  { x: l, y: -0.9, age },
+  { x: r, y: 0.6, age },
+]
+const quiet = () => {}
+
+test('songs use all six lanes, chords and connected holds, increasing the density with difficulty', async () => {
+  let count = 100
   for (const song of songs) {
     const file = await readFile(new URL('../public/' + song.id + '.mp3', import.meta.url))
     assert.ok(file.length > 100000)
     const notes = chart(song)
-    assert.ok(notes.length > count)
-    count = notes.length
+    const starts = notes.filter((n) => !n.sustain)
+    assert.ok(starts.length > count)
+    count = starts.length
     for (const side of [0, 1]) {
-      const hand = notes.filter((n) => n.side === side)
-      for (let i = 1; i < hand.length; i++) assert.ok(hand[i].time - hand[i - 1].time > 0.2)
-      assert.ok(hand.at(-1).time < length(song) - 1)
-      assert.ok(hand.at(-1).double)
+      const row = notes.filter((n) => n.side === side)
+      assert.deepEqual(new Set(row.map((n) => n.lane)), new Set([0, 1, 2]))
+      assert.ok(row.some((n) => n.sustain))
+      assert.ok(row.at(-1).double)
+      assert.ok(row.at(-1).time < length(song) - 1)
+      for (let i = 1; i < row.length; i++) {
+        const dt = row[i].time - row[i - 1].time
+        assert.ok(dt > 0.2)
+        if (dt < 0.63) assert.ok(Math.abs(row[i - 1].lane - row[i].lane) <= 1)
+        if (row[i].sustain) {
+          assert.equal(row[i - 1].lane, row[i].lane)
+          assert.ok(Math.abs(dt - 30 / song.bpm) < 1e-6)
+        }
+      }
     }
   }
 })
 
-test('manual performance scores each note once, and an incorrect side cannot collect a note', () => {
+test('a held position scores once at the beat, regardless of hand height', () => {
   const run = new Run(songs[0])
-  assert.equal(run.strike(1, 0), undefined)
-  assert.equal(run.strike(0, -0.25), undefined)
-  assert.equal(run.strike(0, 0.01), 'perfect')
-  assert.equal(run.strike(0, 0.08), undefined)
-  assert.equal(run.strike(1, run.notes[1].time + 0.16), 'good')
-  assert.equal(run.combo, 2)
-  const missed = []
-  run.advance(run.notes[2].time + 0.34, false, (side, grade) => missed.push([side, grade]))
-  assert.deepEqual(missed, [[0, 'miss']])
+  const events = []
+  for (const t of [-1, -0.05, 0, 0.037, 0.09]) {
+    run.advance(t, pair(1, 2), false, (n, grade) => events.push([n.side, grade, t]))
+  }
+  assert.deepEqual(events, [[0, 'perfect', 0]])
+  const t = run.notes[1].time
+  run.advance(t, pair(1, 2), false, quiet)
+  run.advance(t + 0.16, pair(1, 2), false, quiet)
+  assert.equal(run.notes[1].grade, 'miss')
+  assert.equal(run.maxCombo, 1)
   assert.equal(run.combo, 0)
-  assert.equal(run.maxCombo, 2)
-  assert.equal(run.hits.perfect, 1)
-  assert.equal(run.hits.good, 1)
-  assert.equal(run.hits.miss, 1)
 })
 
-test('a delayed camera frame still uses the captured beat, not the worker return time', () => {
+test('settling on the target late is GOOD; capture time accounts for detector latency', () => {
   const run = new Run(songs[0])
-  run.advance(0.25, false, () => assert.fail('premature miss'))
-  assert.equal(run.strike(0, 0.19), 'good')
+  run.advance(0, pair(0, 1), false, quiet)
+  run.advance(0.11, pair(1, 1), false, quiet)
+  assert.equal(run.notes[0].grade, 'good')
+  run.advance(run.notes[1].time + 0.12, pair(2, 1, 0.1), false, quiet)
+  assert.equal(run.notes[1].grade, 'perfect')
+  const lost = pair(0, 0, 0.4)
+  run.advance(run.notes[2].time, lost, false, quiet)
+  run.advance(run.notes[2].time + 0.25, lost, false, quiet)
+  assert.equal(run.notes[2].grade, 'miss')
 })
 
-test('both sides of unisons can be played for the same score as autoplay', () => {
+test('a player following the moving demo can get every note including both sides of all chords', () => {
   for (const song of songs) {
-    const run = new Run(song)
-    for (const n of run.notes) assert.equal(run.strike(n.side, n.time), 'perfect')
-    assert.equal(run.score, 100000)
-    const replay = new Run(song)
-    const hits = []
-    for (let i = 0; i < length(song); i += 0.167)
-      replay.advance(i, true, (side, grade) => hits.push([side, grade]))
-    assert.equal(replay.score, run.score)
-    assert.equal(hits.length, run.maxCombo)
-    assert.equal(replay.hits.miss, 0)
+    const live = new Run(song),
+      auto = new Run(song)
+    for (let t = -1; t < length(song); t += 1 / 30) {
+      live.advance(t, live.demo(t), false, quiet)
+      auto.advance(t, auto.demo(t), true, quiet)
+    }
+    assert.equal(live.score, 100000)
+    assert.equal(live.score, auto.score)
+    assert.equal(live.maxCombo, live.notes.length)
   }
 })
 
-test('a downstroke fires once, rearms after lifting, and ignores jitter and tracking gaps', () => {
-  const drummer = new Drummer()
-  const hits = []
-  const sample = (ms, ...values) =>
-    drummer.sample(
-      values.map((y, i) => ({ x: [0.3, 0.72][i], y })),
+test('each part of a long note requires the corresponding hand to stay in the lane', () => {
+  const run = new Run(songs[0])
+  const hold = run.notes.find((n) => n.sustain)
+  for (let t = 0; t < hold.time + 0.27; t += 0.02) {
+    const controls = run.demo(t)
+    if (t >= hold.time - 0.1) controls[hold.side].x = (hold.lane + 1) % 3
+    run.advance(t, controls, false, quiet)
+  }
+  assert.equal(hold.grade, 'miss')
+  assert.ok(run.hits.perfect > 0)
+})
+
+test('calibration, continuous movement and both inner and outer lanes work with no downstroke', () => {
+  const paws = new Paws()
+  const sample = (ms, a, b, setup = false) =>
+    paws.sample(
+      [
+        { x: a, y: 0.4 },
+        { x: b, y: 0.55 },
+      ],
       ms,
-      (i) => hits.push(i),
+      setup,
     )
-  sample(0, 0.3, 0.4)
-  sample(35, 0.31, 0.39)
-  sample(70, 0.3, 0.41)
-  assert.deepEqual(hits, [])
-  sample(110, 0.44, 0.39)
-  sample(160, 0.56, 0.41)
-  sample(205, 0.59, 0.4)
-  assert.deepEqual(hits, [0])
-  sample(255, 0.31, 0.41)
-  sample(310, 0.29, 0.41)
-  sample(360, 0.5, 0.58)
-  assert.deepEqual(hits, [0, 0, 1])
-  sample(600, 0.78, 0.86)
-  assert.deepEqual(hits, [0, 0, 1])
-  assert.equal(drummer.seen(0, 900), false)
+  assert.equal(sample(0, 0.36, 0.64, true), true)
+  assert.deepEqual(paws.at(0).map(selected), [1, 1])
+  sample(40, 0.39, 0.65)
+  assert.ok(paws.at(40)[0].x > 0.5 && paws.at(40)[0].x < 1)
+  sample(145, 0.44, 0.56)
+  assert.deepEqual(paws.at(145).map(selected), [0, 0])
+  sample(255, 0.27, 0.73)
+  assert.deepEqual(paws.at(255).map(selected), [2, 2])
+  paws.sample(
+    [
+      { x: 0.27, y: 0.17 },
+      { x: 0.73, y: 0.79 },
+    ],
+    330,
+    false,
+  )
+  const moved = paws.at(330)
+  assert.ok(moved[0].y < -0.5 && moved[1].y > 0.5)
+  assert.deepEqual(moved.map(selected), [2, 2])
 })
 
-test('the only visible hand can still play either side', () => {
-  const drummer = new Drummer()
-  const hits = []
-  for (const [side, x] of [0.25, 0.8].entries()) {
-    for (const [j, y] of [0.3, 0.48, 0.56].entries())
-      drummer.sample([{ x, y }], side * 200 + j * 45, (id) => hits.push(id))
-  }
-  assert.deepEqual(hits, [0, 1])
+test('one hand can play independently, brief occlusion is tolerated and stale poses expire', () => {
+  const paws = new Paws()
+  assert.equal(
+    paws.sample(
+      [
+        { x: 0.42, y: 0.5 },
+        { x: 0.54, y: 0.5 },
+      ],
+      0,
+      true,
+    ),
+    false,
+  )
+  paws.sample(
+    [
+      { x: 0.25, y: 0.5 },
+      { x: 0.65, y: 0.5 },
+    ],
+    120,
+    true,
+  )
+  paws.sample([{ x: 0.78, y: 0.5 }], 220, false)
+  assert.deepEqual(paws.at(220).map(selected), [1, 2])
+  assert.deepEqual(paws.at(315).map(selected), [-1, 2])
+  assert.deepEqual(paws.at(500).map(selected), [-1, -1])
 })

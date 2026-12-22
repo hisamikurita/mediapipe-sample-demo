@@ -8,25 +8,71 @@ export type Side = 0 | 1
 export const beats = 80
 export const length = (song: Song) => (beats * 60) / song.bpm + 1.6
 
-// One character per eighth note. Each pair of hands has an independent
-// judgement window, even on a unison. Leave a beat to resolve the final chord.
-const patterns = [
-  ['L...R...', 'L...R...', 'L.R.L...', 'R.L.R...', 'L...L.R.', 'R...R.L.', 'L.R.L.R.', 'B...B...'],
-  ['L.R.L.R.', 'L..RL.R.', 'L.R.B...', 'R.L.B...', 'L..R..B.', 'R..L..B.', 'L.RL.RL.', 'B..RL.B.'],
-  ['L.RL.RL.', 'R.LR.LR.', 'B..RL.R.', 'LR.LR.B.', 'L.R.LRLR', 'B..L.RL.', 'R.LR.L.R', 'B.L.R.B.'],
-]
-const sequence = [0, 1, 2, 3, 0, 2, 1, 7, 4, 5, 6, 7, 2, 3, 4, 5, 6, 6, 7, 0]
-
-export type Note = { time: number; side: Side; double: boolean }
+// Pairs of eighth-note rows, left then right. Read from the centre of the
+// highway outwards: 0 inner, 1 middle, 2 outer. Each '-' extends a held note
+// by one tick. Each pattern lasts one bar, including the breakdown.
+type Bar = readonly [string, string]
+const bars: Record<Song['id'], Bar[]> = {
+  sunset: [
+    ['1...0...', '..1...0.'],
+    ['1...2.2.', '..1...2.'],
+    ['2...1.0.', '2.1...0.'],
+    ['0.1...2.', '..1.2.2.'],
+    ['1---..0.', '2...1.0.'],
+    ['0...1.2.', '0---..2.'],
+    ['2.1...0.', '1...0.1.'],
+    ['1..0..1.', '1..2..1.'],
+    ['0---1...', '0---..1.'],
+    ['1...2---', '..1.2---'],
+    ['2...10..', '.2.1..0.'],
+    ['0.1.2.1.', '0.1.2.1.'],
+  ],
+  soda: [
+    ['1..0..1.', '.1..0.1.'],
+    ['2.1..0..', '2..1..0.'],
+    ['0.1.2---', '.0.1.2.1'],
+    ['.2.1.0.1', '1.0.1---'],
+    ['1.2.1..0', '1.0..1.2'],
+    ['.0.1.2.1', '2.1.0.1.'],
+    ['0..1.2.1', '.2.1.0.1'],
+    ['1.0.1.2.', '1.2.1.0.'],
+    ['2---1..0', '0.1.2---'],
+    ['0.1.1---', '2---1..0'],
+    ['1.0.12.1', '.1.0.1.2'],
+    ['0.12.1.0', '1.01.2.1'],
+  ],
+  midnight: [
+    ['1.0.12.1', '.1.0.1.2'],
+    ['0.1.22.1', '1.0.11.2'],
+    ['1.0.1-2.', '2.11.0.1'],
+    ['2.1.0.11', '1.22.1.0'],
+    ['1.0.1.2.', '.1.2.1.0'],
+    ['210.1.2.', '0.1.2.10'],
+    ['2.1.01.2', '1.2.10.1'],
+    ['1.0.1.22', '2.1.0.11'],
+    ['2---1.01', '1.0.1---'],
+    ['1.2.1---', '1---2.11'],
+    ['12.1.0.1', '10.1.2.1'],
+    ['2.1.00.1', '2.1.00.1'],
+  ],
+}
+const sequence = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 10, 11, 7]
+export type Note = { time: number; side: Side; lane: number; double: boolean; sustain: boolean }
 export function chart(song: Song) {
-  const bank = patterns[songs.findIndex(({ id }) => id === song.id)]
   const notes: Note[] = []
-  sequence.forEach((pattern, bar) => {
-    const row = bar === sequence.length - 1 ? 'B.......' : bank[pattern]
-    for (const [i, ch] of [...row].entries()) {
-      const time = ((bar * 4 + i / 2) * 60) / song.bpm
-      if (ch === 'L' || ch === 'B') notes.push({ time, side: 0, double: ch === 'B' })
-      if (ch === 'R' || ch === 'B') notes.push({ time, side: 1, double: ch === 'B' })
+  const barsForSong = sequence.map((index) => bars[song.id][index])
+  barsForSong.push(['1.......', '1.......'])
+  barsForSong.forEach((rows, bar) => {
+    const lane = [1, 1]
+    for (let i = 0; i < 8; i++) {
+      const time = ((bar * 8 + i) * 30) / song.bpm
+      for (const side of [0, 1] as const) {
+        const mark = rows[side][i]
+        if (mark === '.') continue
+        const sustain = mark === '-'
+        if (!sustain) lane[side] = Number(mark)
+        notes.push({ time, side, lane: lane[side], double: rows[1 - side][i] !== '.', sustain })
+      }
     }
   })
   return notes

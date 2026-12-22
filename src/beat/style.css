@@ -272,11 +272,11 @@ dialog .primary {
 #game header {
   position: absolute;
   inset: 0 0 auto;
-  height: 12%;
+  height: 10%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #181138e6, transparent);
+  background: linear-gradient(180deg, #181138 0%, #181138c9 55%, transparent);
   text-shadow: 2px 3px #171232;
   font-size: clamp(15px, 2.7vh, 32px);
 }
@@ -335,29 +335,33 @@ dialog .primary {
   font-weight: 900;
 }
 #combo {
-  top: 12%;
+  left: 87.5%;
+  top: 32%;
   color: var(--gold);
   font-size: 2.4vh;
   letter-spacing: 0.09em;
 }
 #combo b {
   display: block;
-  font-size: 5.8vh;
+  font-size: 8vh;
   color: white;
   letter-spacing: 0;
 }
 #count {
-  top: 16%;
+  left: 87.5%;
+  top: 32%;
   font-size: clamp(60px, 11vh, 144px);
   color: var(--gold);
   -webkit-text-stroke: 2px #20173f;
 }
 #seen {
-  top: 88%;
+  top: 10.5%;
+  left: 3vw;
+  translate: 0;
   display: flex;
-  gap: 2em;
-  padding: 0.75em 1.4em;
-  font-size: clamp(13px, 1.9vh, 20px);
+  gap: 1.1em;
+  padding: 0.5em 0.8em;
+  font-size: clamp(11px, min(1.4vw, 1.9vh), 20px);
   background: #171334ef;
   border-radius: 4em;
 }
@@ -416,7 +420,8 @@ p {
   gap: 12px;
 }
 .legend b {
-  padding: 12px 25px;
+  padding: 10px 14px;
+  font-size: 14px;
   background: var(--cyan);
   color: var(--navy);
   border-radius: 8px;
@@ -527,6 +532,19 @@ video {
   #demos > * {
     min-width: 29px;
     padding: 2px 6px;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  #stage:has(#game:not([hidden])) #sky {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  #combo {
+    font-size: 2vw;
+  }
+  #combo b {
+    font-size: 6vw;
   }
 }
 @media (max-width: 600px) {

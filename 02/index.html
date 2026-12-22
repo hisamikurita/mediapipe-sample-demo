@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1b143f">
-  <title>PAW BEAT｜ぱっちーのエアドラム</title>
-  <meta name="description" content="音に合わせて両手を振り下ろそう。Webカメラで遊ぶ、ぱっちーのエアドラム。">
+  <title>PAW BEAT｜ぱっちーのリズムゲーム</title>
+  <meta name="description" content="両手を左右に動かして、6つのレーンに降ってくるノーツをキャッチ。PCのWebカメラで遊べるリズムゲーム。">
   <link rel="canonical" href="https://hisamikurita.github.io/mediapipe-sample-demo/02/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ja_JP">
-  <meta property="og:title" content="PAW BEAT｜ぱっちーのエアドラム">
-  <meta property="og:description" content="音に合わせて両手を振り下ろそう。Webカメラで遊ぶ、ぱっちーのエアドラム。">
+  <meta property="og:title" content="PAW BEAT｜ぱっちーのリズムゲーム">
+  <meta property="og:description" content="両手を左右に動かして、6つのレーンに降ってくるノーツをキャッチ。PCのWebカメラで遊べるリズムゲーム。">
   <meta property="og:url" content="https://hisamikurita.github.io/mediapipe-sample-demo/02/">
   <meta property="og:image" content="https://hisamikurita.github.io/mediapipe-sample-demo/paw-beat.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="夕焼けの街で水色とピンクのドラムを叩くぱっちー">
+  <meta property="og:image:alt" content="夕焼けの街でヘッドホンをつけて踊るぱっちー">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://hisamikurita.github.io/mediapipe-sample-demo/paw-beat.png">
   <link rel="icon" href="/beat.svg">
@@ -70,9 +70,10 @@
     <div id="eyebrow"></div>
     <h2 id="heading" tabindex="-1" autofocus></h2>
     <div id="guide" hidden>
-      <p>手のひらをカメラに向け、肩幅に広げます。マークが下の判定ラインに重なる瞬間に、同じ色の手をサッと下げよう。</p>
-      <div class="legend"><b>↓ 左手</b><b>↓ 右手</b></div>
-      <p>叩いたら手を戻して次の音へ。左右に同時に来たら両手で！</p>
+      <p>肩幅に開いた両手が、左右それぞれの真ん中のレーンです。手を左右に動かすと、肉球も一緒に動きます。</p>
+      <div class="legend"><b>↔ 左手 3レーン</b><b>↔ 右手 3レーン</b></div>
+      <p>ノーツが下の白いラインに届くとき、同じレーンに手を合わせていればOK。高さは自由です。</p>
+      <p>金色の印は両手同時。光の帯が続く間は、そのままキープ！</p>
       <p>PCのWebカメラとMediaPipeを使います。映像は保存せず、外部に送信しません。</p>
     </div>
     <div id="preview" hidden>

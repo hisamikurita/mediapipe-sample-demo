@@ -48,13 +48,12 @@ export class Soundtrack {
     return ctx.currentTime - this.start - Math.min(0.25, ctx.outputLatency || 0)
   }
 
-  private tone(hz: number, duration: number, volume: number, when: number, drum = false) {
+  private tone(hz: number, duration: number, volume: number, when: number, chime = false) {
     const ctx = this.ctx!
     const osc = ctx.createOscillator(),
       gain = ctx.createGain()
-    osc.type = drum ? 'sine' : 'triangle'
+    osc.type = chime ? 'sine' : 'triangle'
     osc.frequency.setValueAtTime(hz, when)
-    if (drum) osc.frequency.exponentialRampToValueAtTime(hz * 0.42, when + 0.064)
     gain.gain.setValueAtTime(0, when)
     gain.gain.linearRampToValueAtTime(volume, when + 0.004)
     gain.gain.exponentialRampToValueAtTime(0.0001, when + duration)
@@ -67,8 +66,10 @@ export class Soundtrack {
 
   hit(side: Side) {
     const now = this.ctx!.currentTime
-    this.tone(side ? 480 : 310, 0.26, 0.31, now, true)
-    this.tone(side ? 1520 : 1180, 0.08, 0.09, now, true)
+    const root = 440 * 2 ** ((this.song!.key - 69) / 12)
+    const hz = root * (side ? 3 : 2)
+    this.tone(hz, 0.17, 0.11, now, true)
+    this.tone(hz * 2, 0.075, 0.036, now, true)
   }
 
   stop() {

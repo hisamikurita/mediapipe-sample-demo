@@ -46,7 +46,7 @@ function pixels(canvas: HTMLCanvasElement) {
   return { c, box, oval, line, star }
 }
 
-function skyline(canvas: HTMLCanvasElement, song: number) {
+function skyline(canvas: HTMLCanvasElement, song: number, menu: boolean) {
   const { box, line, oval, star, c } = pixels(canvas)
   let seed = 884
   const rand = (range: number) => {
@@ -117,7 +117,7 @@ function skyline(canvas: HTMLCanvasElement, song: number) {
   }
   box(0, 165, w, 2, ink)
   for (const side of [-1, 1]) {
-    const x = mid + side * 109
+    const x = mid + side * (menu ? 109 : Math.round(mid * 0.76))
     box(x - 20, 123, 41, 82, ink)
     box(x - 18, 125, 37, 78, '#7a589c')
     box(x - 17, 126, 35, 78, '#352765')
@@ -131,6 +131,7 @@ function skyline(canvas: HTMLCanvasElement, song: number) {
       oval(x, y - 1, 7, 7, '#4a347b')
       oval(x - 2, y - 3, 3, 2, '#9563ba')
     }
+    if (!menu) continue
     for (let i = 0; i < 3; i++) {
       const y = 72 + 11 * i
       line(x + side * 26, y, x + side * 18, y + 7, 4, ink)
@@ -195,6 +196,7 @@ function logo(canvas: HTMLCanvasElement) {
 export class Stage {
   private bg = document.createElement('canvas')
   private lastSong = -1
+  private menu = true
   private ctx
   private canvas
   private struck = [-10, -10]
@@ -206,14 +208,21 @@ export class Stage {
   hit(side: Side, t: number) {
     this.struck[side] = t
   }
-  draw(t: number, beat: number, song: number, menu: boolean, demo: boolean, reduced: boolean) {
+  draw(t: number, beat: number, song: number, menu: boolean, reduced: boolean) {
     const canvas = this.canvas,
       { c, box, line, oval, star } = this.ctx
     const w = 2 * Math.ceil((108 * canvas.clientWidth) / Math.max(1, canvas.clientHeight))
-    if (canvas.width !== w || song !== this.lastSong || canvas.height !== 216) {
-      this.bg.width = canvas.width = w
-      this.bg.height = canvas.height = 216
-      skyline(this.bg, song)
+    // Double the buffer in play so the small on-stage dancer keeps its pixel edges.
+    const scale = menu ? 1 : 2
+    if (canvas.width !== w * scale || song !== this.lastSong || this.menu !== menu) {
+      this.bg.width = w
+      this.bg.height = 216
+      canvas.width = w * scale
+      canvas.height = 216 * scale
+      c.setTransform(scale, 0, 0, scale, 0, 0)
+      c.imageSmoothingEnabled = false
+      this.menu = menu
+      skyline(this.bg, song, menu)
       this.lastSong = song
     }
     const mid = w / 2
@@ -224,14 +233,30 @@ export class Stage {
     const sides = [-1, 1]
     for (const [i, s] of sides.entries()) {
       const glow = handColors[i]
-      const x = mid + s * 109
+      const x = mid + s * (menu ? 109 : Math.round(mid * 0.76))
       oval(x, 151, 5 + bob, 5 + bob, glow)
       oval(x, 151, 4 + bob, 4 + bob, ink)
-      for (let j = 0; j < Math.max(w / 7, 24); j++) {
+      for (let j = 0; j < Math.max(0, (mid - (menu ? 130 : Math.round(mid * 0.76) + 21)) / 5); j++) {
         const n = 2 + Math.floor(2 * (1 + Math.sin(j * 0.68 + (reduced ? 0 : beat * 2 + s)))) + bob
         for (let k = 0; k < n; k++)
-          box(mid + s * (130 + j * 5), 199 - k * 4, 4, 3, k > 5 ? yellow : k > 2 ? glow : '#6847ac')
+          box(x + s * (21 + j * 5), 199 - k * 4, 4, 3, k > 5 ? yellow : k > 2 ? glow : '#6847ac')
       }
+      if (!menu) continue
+      // Falling bars on either side of the title use the same motif as the notes.
+      for (let j = 0; j < 6; j++) {
+        const pos = (j * 29 + (reduced ? 0 : beat * 28) + i * 57) % 174
+        const y = pos - 12,
+          px = mid + s * (148 + (j % 3) * 29)
+        c.globalAlpha = Math.min(1, Math.max(0, Math.min(pos, 174 - pos) / 24))
+        box(px - 8, y - 22, 17, 22, glow + '22')
+        box(px - 9, y - 13, 1, 13, glow)
+        box(px + 9, y - 17, 1, 17, glow)
+        box(px - 11, y - 1, 23, 7, ink)
+        box(px - 10, y, 21, 5, glow)
+        box(px - 9, y, 19, 1, white)
+        box(px - 9, y + 4, 19, 1, i ? '#d52972' : '#1474de')
+      }
+      c.globalAlpha = 1
       for (let j = 0; j < (i ? 2 : 3); j++) {
         const y = 89 + j * 20 + (reduced ? 0 : Math.round(3 * Math.sin(t * 2 + j * 3 + s))),
           a = mid + s * (j % 2 ? 84 : 68)
@@ -247,11 +272,18 @@ export class Stage {
     }
     if (menu) logo(canvas)
     c.save()
-    c.translate(mid, menu ? 0 : -5)
-    const ax = 66,
+    const sway = reduced ? 0 : Math.sin(beat * Math.PI)
+    if (menu) c.translate(mid + Math.round(sway * 3), 0)
+    else {
+      const size = Math.min(0.5, w / 650)
+      c.translate(mid - Math.round(mid * 0.76), Math.round(123 - 205 * size))
+      c.scale(size, size)
+    }
+    const ax = 68,
       ay = 145 + Math.round(reduced ? 0 : 3 * Math.sin(beat * 1.5))
-    line(25, 166, 48, 165, 2, ink)
-    line(48, 165, ax, ay, 2, ink)
+    line(24, 177, 53, 181, 2, ink)
+    line(53, 181, 65, 172, 2, ink)
+    line(65, 172, ax, ay, 2, ink)
     for (const [pad, col] of [
       [2, ink],
       [0, '#ff4e74'],
@@ -262,11 +294,23 @@ export class Stage {
     }
     box(ax - 4, ay - 4, 9, 7, '#ff4e74')
     box(ax - 7, ay - 9, 4, 2, white)
+    // Shifting weight from foot to foot.
+    oval(0, 205, 53, 6, '#0f0b2cbb')
+    for (const s of sides) {
+      const lift = Math.round(Math.max(0, s * sway) * 7)
+      const x = s * (17 + lift)
+      line(s * 13, 178, x, 197 - lift, 23, ink)
+      line(s * 13, 178, x, 197 - lift, 17, blue)
+      oval(x, 198 - lift, 17, 8, ink)
+      oval(x, 197 - lift, 14, 6, blue)
+      box(x - 9, 194 - lift, 13, 2, '#73abff')
+    }
     oval(0, 164, 29, 30, ink)
     oval(0, 164, 26, 28, blue)
+    oval(0, 166, 17, 20, '#397cff')
     // Headband, floppy ears, blue hood and double muzzle.
     c.save()
-    c.translate(0, 111 + bob)
+    c.translate(Math.round(sway * 3), 111 + bob)
     oval(0, -3, 45, 42, ink)
     oval(0, -3, 42, 39, '#8970df')
     oval(0, -1, 41, 38, ink)
@@ -302,50 +346,22 @@ export class Stage {
     box(-2, 3, 4, 2, '#686085')
     c.restore()
     for (const [i, s] of sides.entries()) {
-      const last = menu && !reduced ? (Math.floor(beat) % 2 === i ? phase : 1) : (t - this.struck[i]) * 2.9
-      const swing = last >= 0 && last < 1 ? (1 - last) ** 3 : 0
-      const glow = handColors[i],
-        x = s * 42
-      const y = 176 + Math.floor(swing * 3)
-      const wrist = 155 + bob + swing * 6
-      const end = 122 + bob + swing * 48
-      const u = s * (56 + swing * 4)
-      line(s * 23, 159, s * 35, wrist, 13, ink)
-      line(s * 18, 158, s * 35, wrist, 10, blue)
-      line(s * 21, 155, s * 35, wrist - 3, 2, '#569dff')
-      line(s * 32, wrist + 5, u, end, 6, ink)
-      line(s * 32, wrist + 5, u, end, 3, '#ffbd6d')
-      oval(u, end, 5, 5, ink)
-      oval(u, end, 3, 3, '#fff1b4')
-      oval(34 * s, wrist, 10, 9, ink)
-      oval(34 * s, wrist - 1, 8, 7, blue)
-      oval(34 * s, wrist - 3, 7, 4, '#569dff')
-      box(x - 36, y, 73, 27, ink)
-      oval(x, y + 25, 36, 10, ink)
-      box(x - 33, y, 67, 24, i ? '#cb246a' : '#1173be')
-      oval(x, y + 23, 33, 9, i ? '#b12875' : '#174499')
-      for (const dx of [-27, -15, 13, 25]) {
-        box(x + dx, y + 6, 4, 20, ink)
-        box(x + dx, y + 9, 3, 13, glow)
-      }
-      oval(x, y + 3, 36, 12, ink)
-      oval(x, y + 1, 34, 11, glow)
-      oval(x, y, 31, 9, ink)
-      oval(x, y, 29, 7, swing > 0.38 ? white : glow)
-      box(x - 18, y - 4, 29, 2, white)
-      if (swing > 0.08) {
-        for (const a of [-1, 1]) star(x + 26 * a, y - 16 + swing * 7, 3, white)
-      }
-      if (menu || demo) {
-        const k = x - 5
-        box(k, y + 15, 3, 10, white)
-        if (i) {
-          box(k, y + 15, 8, 2, white)
-          box(k + 6, y + 16, 3, 4, white)
-          box(k, y + 19, 8, 2, white)
-          line(k + 4, y + 21, k + 8, y + 24, 2, white)
-        } else box(k, y + 23, 10, 2, white)
-      }
+      const lift = reduced ? 0 : Math.round(6 * sway * s + 12 * Math.max(0, 1 - (t - this.struck[i]) * 3))
+      const glow = handColors[i]
+      const x = s * (35 + Math.round(lift * 0.35)),
+        y = 155 - lift
+      oval(s * 23, 164, 13, 11, ink)
+      oval(s * 22, 162, 12, 10, blue)
+      oval(s * 20, 158, 6, 3, '#569dff')
+      // Open paws, outlined so the shape stays clear against the city.
+      oval(x, y, 17, 16, ink)
+      oval(x, y - 1, 14, 13, glow)
+      oval(x, y, 12, 11, ink)
+      oval(x, y + 3, 7, 4, glow)
+      oval(x, y + 1, 5, 3, glow)
+      for (let j = -1; j <= 1; j++) oval(x + j * 6, y - 6 + Math.abs(j) * 2, 2, 2, glow)
+      if (lift > 3) star(x + s * 20, y - 11, 4, white)
+      if (lift > 1) star(x + s * 15, y + 13, 2, yellow)
     }
     c.restore()
   }
