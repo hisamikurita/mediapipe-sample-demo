@@ -67,12 +67,15 @@ export async function poster() {
   const logo = document.querySelector('h1 img')
   await logo.decode()
   c.drawImage(logo, 58, 164, 490, 490 * 217 / 528)
+  // The stage symbol embeds the same heart as the vehicle badge. Keep that
+  // reference inside the standalone SVG so it also survives JPEG export.
+  const heart = document.querySelector('#i-heart').outerHTML
   const icons = [...document.querySelectorAll('.mission use')]
   for (const [i, icon] of icons.entries()) {
     const svg = document.querySelector(icon.getAttribute('href'))
     const image = new Image()
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' + svg.innerHTML + '</svg>')
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs>' + heart + '</defs>' + svg.innerHTML + '</svg>')
     await image.decode()
     const x = 97 + i * 112
     c.drawImage(image, x, 402, 54, 54)
