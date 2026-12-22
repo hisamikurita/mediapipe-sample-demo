@@ -2,65 +2,43 @@ import { chart, type Note, type Side, type Song } from './music.ts'
 import type { Point } from '../hands.ts'
 
 export type Grade = 'perfect' | 'good' | 'miss'
-// x is a continuous lane coordinate, mirrored for the left half.
-// Height is shown by the paw but doesn't gate the hit.
+// x is measured in lane widths from each half's innermost lane centre.
+// y is the original vertical fraction of the camera image.
 export type Cursor = { x: number; y: number; age: number }
 export type Pair = readonly [Cursor, Cursor]
-export const selected = (paw: Cursor) => (paw.age <= 0.15 ? clamp(Math.round(paw.x), 0, 2) : -1)
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+export const selected = (paw: Cursor) =>
+  paw.age <= 0.15 && paw.x >= -0.5 ? clamp(Math.round(paw.x), 0, 2) : -1
 
-// Neutral palms sit on the two middle lanes. Learn the player's actual reach
-// from the pre-roll, so the outer lanes don't require leaving the camera.
+// The full, uncropped image spans six straight lanes. Both the overlay and
+// the judge use these coordinates even after a resize or aspect ratio change.
+export function field(width: number, height: number, aspect: number) {
+  const w = Math.min(width * 0.65, height * 1.28, height * aspect)
+  const h = w / aspect
+  return { left: (width - w) / 2, top: (height - h) * 0.56, width: w, height: h, unit: w / 6 }
+}
+
 export class Paws {
-  private centers = [
-    { x: 0.3, y: 0.5 },
-    { x: 0.7, y: 0.5 },
-  ]
-  private latest = this.centers.map((p) => ({ ...p, ms: -Infinity }))
-  private divider = 0.5
-  private calibrated = false
+  private points: (Point | undefined)[] = []
+  private capturedAt = -Infinity
 
-  sample(points: Point[], ms: number, setup: boolean) {
+  sample(points: Point[], ms: number) {
     const [a, b] = points
-    const ready = !!b && b.x - a.x >= 0.16
-    if (setup && ready) {
-      const mix = this.calibrated ? 0.12 : 1
-      for (const side of [0, 1] as const) {
-        const c = this.centers[side]
-        c.x += (points[side].x - c.x) * mix
-        c.y += (points[side].y - c.y) * mix
-      }
-      this.divider = (this.centers[0].x + this.centers[1].x) / 2
-      this.calibrated = true
-    }
-    // A single visible palm can keep moving while its partner is occluded.
-    const pair = !b && a && a.x >= this.divider ? [undefined, a] : [a, b]
-    for (const [i, p] of pair.entries()) {
-      if (!p) continue
-      const last = this.latest[i],
-        dt = ms - last.ms
-      if (dt <= 0) continue
-      const mix = 1 - Math.exp(-dt / 29)
-      last.x += (p.x - last.x) * mix
-      last.y += (p.y - last.y) * mix
-      last.ms = ms
-    }
-    return ready
+    // handPose has already mirrored and sorted the palm centres. Use the
+    // current frame only, so a missing hand cannot leave a sticky target.
+    this.points = !b && a && a.x >= 0.5 ? [undefined, a] : points
+    this.capturedAt = ms
+    return !!b && a.x < 0.5 && b.x >= 0.5 && b.x - a.x >= 0.16
   }
 
   at(now: number): Pair {
-    const get = (i: Side) => {
-      const last = this.latest[i],
-        c = this.centers[i]
-      const span = clamp(
-        Math.min(Math.abs(c.x - this.divider) * 0.62, (i ? 1 - c.x : c.x) * 0.65),
-        0.065,
-        0.125,
-      )
+    const get = (side: Side): Cursor => {
+      const p = this.points[side]
+      if (!p) return { x: 0, y: 0, age: Infinity }
       return {
-        x: clamp(1 + ((last.x - c.x) * (i ? 1 : -1)) / span, -0.32, 2.32),
-        y: clamp((last.y - c.y) * 3.4, -1, 1),
-        age: Math.max(0, now - last.ms) / 1000,
+        x: (p.x - 0.5) * (side ? 6 : -6) - 0.5,
+        y: p.y,
+        age: Math.max(0, now - this.capturedAt) / 1000,
       }
     }
     return [get(0), get(1)]

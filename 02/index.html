@@ -70,7 +70,7 @@
     <div id="eyebrow"></div>
     <h2 id="heading" tabindex="-1" autofocus></h2>
     <div id="guide" hidden>
-      <p>肩幅に開いた両手が、左右それぞれの真ん中のレーンです。手を左右に動かすと、肉球も一緒に動きます。</p>
+      <p>カメラの映像は鏡のように映ります。手のひらの肉球を左右に動かして、レーンを選びます。</p>
       <div class="legend"><b>↔ 左手 3レーン</b><b>↔ 右手 3レーン</b></div>
       <p>ノーツが下の白いラインに届くとき、同じレーンに手を合わせていればOK。高さは自由です。</p>
       <p>金色の印は両手同時。光の帯が続く間は、そのままキープ！</p>
@@ -78,6 +78,7 @@
     </div>
     <div id="preview" hidden>
       <video muted playsinline></video>
+      <canvas id="mirror" aria-hidden="true" hidden></canvas>
       <div class="hand left">L</div><div class="hand right">R</div>
     </div>
     <p id="status" role="status"></p>

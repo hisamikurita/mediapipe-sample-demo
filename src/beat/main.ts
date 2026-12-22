@@ -19,6 +19,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const phone =
   /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) ||
   matchMedia('(pointer: coarse) and (any-hover: none)').matches
+const mirror = document.querySelector<HTMLCanvasElement>('#mirror')!
 const music = new Soundtrack()
 const stage = new Stage(document.querySelector('#sky')!)
 const lanes = new Lanes(document.querySelector('#lanes')!)
@@ -71,7 +72,10 @@ function dialog(title: string, detail: string, action: string, cb: () => void, c
 
 function stop() {
   version++
-  camera?.stop()
+  if (camera) {
+    camera.stop()
+    lanes.clear()
+  }
   camera = undefined
   music.stop()
 }
@@ -101,6 +105,7 @@ function play() {
   label('mode', autoplay ? 'AUTO PLAY' : 'SCORE')
   label('track', song.title)
   show('game', true)
+  el('game').classList.toggle('live', !autoplay)
   lanes.reset()
   show('seen', !autoplay)
   for (const id of ['help', 'console', 'demos']) show(id, false)
@@ -121,9 +126,22 @@ function fail(reason: string) {
   dialog('準備できませんでした', reason, 'もう一度試す', () => start(autoplay, true))
 }
 
+// Software WebGL can deliver a valid result after the beat has expired.
+// Probe once per session before starting the camera detector.
+function hardwareTracking() {
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
+  if (!gl) return false
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    info &&
+    /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return !software
+}
+
 function calibrate(session: number) {
   phase = 'setup'
-  dialog('両手を肩幅に広げよう', 'カメラを準備中…', '', home, 'preview')
+  dialog('左右に手を映そう', 'カメラを準備中…', '', home, 'preview')
   const hands = document.querySelectorAll<HTMLElement>('.hand')
   hands.forEach((hand, i) => {
     hand.classList.remove('on')
@@ -132,17 +150,21 @@ function calibrate(session: number) {
   })
   paws = new Paws()
   let stable = 0
-  camera = new Camera()
+  camera = new Camera(mirror)
   camera.sampleInterval = 18
   void camera.open(
     ({ points }, capturedAt) => {
       if (session !== version) return
-      const both = paws.sample(points, capturedAt, phase === 'setup')
+      const both = paws.sample(points, capturedAt)
       if (points.length === 2) lastBoth = capturedAt
       if (phase !== 'setup') return
       for (const [i, hand] of hands.entries()) {
         const point = points.length === 1 ? (Number(points[0].x >= 0.5) === i ? points[0] : null) : points[i]
         hand.classList.toggle('on', !!point)
+        if (!point) {
+          hand.style.left = i ? '75%' : '25%'
+          hand.style.top = '50%'
+        }
         if (point) {
           hand.style.left = point.x * 100 + '%'
           hand.style.top = point.y * 100 + '%'
@@ -154,14 +176,14 @@ function calibrate(session: number) {
         'status',
         both
           ? 'そのままキープ！ 開始後は手を左右に動かしてキャッチ。'
-          : '左右の手のひらをカメラに向けてください。',
+          : '画面の左右に、手のひらを1つずつ映してください。',
       )
       if (stable && capturedAt - stable >= 1250) play()
     },
     (reason) => {
       if (session === version) fail(reason)
     },
-    true,
+    hardwareTracking(),
   )
 }
 async function start(demo: boolean, resume = false) {
@@ -248,8 +270,8 @@ function frame(now: number) {
     if (now - lastBoth > 1750) return pause('手が見えなくなったので、曲を止めました。')
   }
   if (!counting) run.advance(time, cursors, autoplay, hit)
-  stage.draw(t, time / step, index, false, reduced.matches)
-  lanes.draw(run, time, step, t, cursors, reduced.matches)
+  stage.draw(t, time / step, index, false, reduced.matches, !autoplay)
+  lanes.draw(run, time, step, t, cursors, reduced.matches, autoplay ? undefined : mirror)
   label('count', counting ? String(Math.min(4, Math.ceil(lead / step))) : '')
   label('score', String(run.score).padStart(6, '0'))
   show('combo', !counting && run.combo > 1)

@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { songs, chart, length } from '../src/beat/music.ts'
-import { Run, Paws, selected } from '../src/beat/play.ts'
+import { handPose } from '../src/hands.ts'
+import { Run, Paws, field, selected } from '../src/beat/play.ts'
 
 const pair = (l, r, age = 0) => [
   { x: l, y: -0.9, age },
@@ -92,61 +93,83 @@ test('each part of a long note requires the corresponding hand to stay in the la
   assert.ok(run.hits.perfect > 0)
 })
 
-test('calibration, continuous movement and both inner and outer lanes work with no downstroke', () => {
+test('mirrored palm, visible cursor and active lane use one transform, with no smoothing or calibration shift', () => {
   const paws = new Paws()
-  const sample = (ms, a, b, setup = false) =>
-    paws.sample(
-      [
-        { x: a, y: 0.4 },
-        { x: b, y: 0.55 },
-      ],
-      ms,
-      setup,
-    )
-  assert.equal(sample(0, 0.36, 0.64, true), true)
-  assert.deepEqual(paws.at(0).map(selected), [1, 1])
-  sample(40, 0.39, 0.65)
-  assert.ok(paws.at(40)[0].x > 0.5 && paws.at(40)[0].x < 1)
-  sample(145, 0.44, 0.56)
-  assert.deepEqual(paws.at(145).map(selected), [0, 0])
-  sample(255, 0.27, 0.73)
-  assert.deepEqual(paws.at(255).map(selected), [2, 2])
-  paws.sample(
-    [
-      { x: 0.27, y: 0.17 },
-      { x: 0.73, y: 0.79 },
-    ],
-    330,
-    false,
-  )
-  const moved = paws.at(330)
-  assert.ok(moved[0].y < -0.5 && moved[1].y > 0.5)
-  assert.deepEqual(moved.map(selected), [2, 2])
+  const hand = (x, y) => Array.from({ length: 21 }, () => ({ x, y }))
+  for (const [width, height, aspect] of [
+    [1280, 720, 4 / 3],
+    [1024, 768, 16 / 9],
+    [1800, 1080, 16 / 10],
+    [960, 1080, 3 / 4],
+  ]) {
+    const view = field(width, height, aspect)
+    assert.ok(view.left >= 0 && view.top >= 0)
+    assert.ok(Math.abs(view.width / view.height - aspect) < 1e-9)
+    for (const [l, r, y] of [
+      [0.06, 0.94, 0.18],
+      [0.38, 0.63, 0.8],
+      [0.25, 0.75, 0.5],
+      [0.44, 0.97, 0.02],
+      [0.09, 0.71, 0.94],
+    ]) {
+      const { points } = handPose([hand(1 - r, 1 - y), hand(1 - l, y)], aspect)
+      paws.sample(points, 210)
+      const cursors = paws.at(225)
+      for (const [i, original] of [l, r].entries()) {
+        const p = cursors[i]
+        const x = width / 2 + (i ? 1 : -1) * (p.x + 0.5) * view.unit
+        assert.ok(Math.abs(x - (view.left + original * view.width)) < 1e-6)
+        assert.ok(Math.abs(p.y - (i ? 1 - y : y)) < 1e-6)
+        assert.equal(selected(p), Math.floor(Math.abs(original - 0.5) * 6))
+      }
+    }
+  }
 })
 
-test('one hand can play independently, brief occlusion is tolerated and stale poses expire', () => {
+test('the live field needs one palm in each half to start and never scores a hand on the wrong side', () => {
   const paws = new Paws()
   assert.equal(
     paws.sample(
       [
-        { x: 0.42, y: 0.5 },
-        { x: 0.54, y: 0.5 },
+        { x: 0.1, y: 0.5 },
+        { x: 0.4, y: 0.8 },
       ],
       0,
-      true,
     ),
     false,
   )
-  paws.sample(
-    [
-      { x: 0.25, y: 0.5 },
-      { x: 0.65, y: 0.5 },
-    ],
-    120,
+  assert.deepEqual(paws.at(30).map(selected), [2, -1])
+  assert.equal(
+    paws.sample(
+      [
+        { x: 0.25, y: 0.5 },
+        { x: 0.78, y: 0.2 },
+      ],
+      100,
+    ),
     true,
   )
-  paws.sample([{ x: 0.78, y: 0.5 }], 220, false)
-  assert.deepEqual(paws.at(220).map(selected), [1, 2])
-  assert.deepEqual(paws.at(315).map(selected), [-1, 2])
+  assert.deepEqual(paws.at(120).map(selected), [1, 1])
+  paws.sample([{ x: 0.57, y: 0.25 }], 140)
+  assert.deepEqual(paws.at(170).map(selected), [-1, 0])
+  paws.sample([{ x: 0.48, y: 0.9 }], 220)
+  assert.deepEqual(paws.at(260).map(selected), [0, -1])
   assert.deepEqual(paws.at(500).map(selected), [-1, -1])
+})
+
+test('a missing palm immediately disappears and cannot hit from its old position', () => {
+  const paws = new Paws(),
+    run = new Run(songs[0])
+  paws.sample(
+    [
+      { x: 0.25, y: 0.4 },
+      { x: 0.75, y: 0.6 },
+    ],
+    50,
+  )
+  paws.sample([], 85)
+  run.advance(0, paws.at(86), false, quiet)
+  run.advance(0.25, paws.at(336), false, quiet)
+  assert.equal(run.notes[0].grade, 'miss')
+  assert.equal(run.score, 0)
 })

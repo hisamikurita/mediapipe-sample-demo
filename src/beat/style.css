@@ -365,6 +365,18 @@ dialog .primary {
   background: #171334ef;
   border-radius: 4em;
 }
+#game.live :is(#combo, #count) {
+  left: 92%;
+}
+#game.live :is(.score, #seen) {
+  left: 1.6vw;
+}
+#game.live #seen {
+  font-size: clamp(10px, min(1.22vw, 1.9vh), 20px);
+}
+#game.live #pause {
+  right: 1.6vw;
+}
 #seen span {
   opacity: 0.48;
 }
@@ -455,6 +467,19 @@ video {
   height: 100%;
   display: block;
   transform: scaleX(-1);
+}
+#mirror {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent 49.65%, #ffffffa8 49.65% 50.35%, transparent 50.35%);
 }
 .hand {
   width: 40px;

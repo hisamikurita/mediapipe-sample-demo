@@ -1,6 +1,6 @@
 import { handColors } from './stage'
 import type { Note } from './music.ts'
-import { selected, type Grade, type Run, type Pair } from './play.ts'
+import { field, selected, type Grade, type Run, type Pair } from './play.ts'
 
 const ink = '#100c30'
 const gold = '#ffdf48'
@@ -31,6 +31,10 @@ export class Lanes {
     this.c = canvas.getContext('2d')!
   }
 
+  clear() {
+    this.c.clearRect(0, 0, this.canvas.width, this.canvas.height)
+  }
+
   reset() {
     this.hits = []
   }
@@ -39,7 +43,15 @@ export class Lanes {
     this.hits[note.side] = { note, time, grade }
   }
 
-  draw(run: Run, time: number, step: number, clock: number, hands: Pair, reduced: boolean) {
+  draw(
+    run: Run,
+    time: number,
+    step: number,
+    clock: number,
+    hands: Pair,
+    reduced: boolean,
+    mirror?: HTMLCanvasElement,
+  ) {
     const canvas = this.canvas,
       c = this.c
     const ratio = Math.min(devicePixelRatio, 2)
@@ -51,13 +63,15 @@ export class Lanes {
       c.setTransform(ratio, 0, 0, ratio, 0, 0)
     }
     c.clearRect(0, 0, w, h)
+    const view = mirror && mirror.width && mirror.height ? field(w, h, mirror.width / mirror.height) : undefined
     const mid = w / 2,
       top = 0.073 * h,
       line = 0.804 * h,
-      unit = Math.min(w * 0.116, h * 0.226)
+      unit = view?.unit ?? Math.min(w * 0.116, h * 0.226)
     const beat = time / step
     const pulse = reduced ? 0 : Math.exp(-(beat - Math.floor(beat)) * 6)
-    const pitch = (y: number) => unit * (1 + (0.565 * (y - line)) / (line - top))
+    // Keep a camera lane directly under the palm at every height.
+    const pitch = (y: number) => (view ? unit : unit * (1 + (0.565 * (y - line)) / (line - top)))
     const x = (lane: number, y: number) => mid + lane * pitch(y)
     // All columns, ticks, sustain tails and notes share this projection.
     const fall = (beatsAway: number) => {
@@ -92,10 +106,25 @@ export class Lanes {
     // exactly which lanes are armed, without snapping the hand cursors.
     c.fillStyle = fade(0, h, '#170b3900', '#1e12401a', '#150a36a8')
     c.fillRect(0, 0, w, h)
-    strip(-3.18, 3.18, top, h, fade(top, h, '#25124691', '#140d35f7', '#110c2b'))
+    const railTop = view ? 0 : top
+    strip(-3.18, 3.18, railTop, h, fade(top, h, '#25124691', '#140d35f7', '#110c2b'))
+    if (view && mirror) {
+      c.drawImage(mirror, view.left, view.top, view.width, view.height)
+      c.fillStyle = fade(
+        view.top,
+        view.top + view.height,
+        '#170d32e8',
+        '#110d325e',
+        '#140f363d',
+        '#140f3652',
+        '#110d325e',
+        '#110a2dea',
+      )
+      c.fillRect(view.left, view.top, view.width, view.height)
+    }
     for (let lane = -3; lane < 3; lane++) {
       if (lane === 1 || lane === -2) strip(lane, lane + 1, top, h, '#997fff12')
-      strip(lane - 0.008, lane + 0.008, top, h, lane === 0 ? '#c8aeff86' : '#b69afa46')
+      strip(lane - 0.008, lane + 0.008, railTop, h, lane === 0 ? '#d7caffb0' : '#cbbaff60')
     }
     for (let k = 0; k < 11; k++) {
       const tick = Math.ceil(beat * 2) + k
@@ -109,11 +138,11 @@ export class Lanes {
       const s = side ? 1 : -1,
         tint = handColors[side],
         lane = selected(hands[side])
-      strip(s * 3, s * 3.025, top, h, tint)
-      strip(s * 3.06, s * 3.145, top, h, fade(top, line, tint + '00', dark[side], tint))
+      strip(s * 3, s * 3.025, railTop, h, tint)
+      strip(s * 3.06, s * 3.145, railTop, h, fade(railTop, line, tint + '00', dark[side], tint))
       for (let i = 0; i < 19; i++) {
         const f = (i + (reduced ? 0 : beat % 1)) / 18
-        const y = top + (h - top) * f
+        const y = railTop + (h - railTop) * f
         strip(s * 3.067, s * 3.14, y, y + h * 0.028, ink)
       }
       if (lane !== -1) {
@@ -249,21 +278,42 @@ export class Lanes {
         c.globalAlpha = 1
       }
 
-      // The paw follows the sub-lane position, including vertical motion.
-      // A small beam always points to the exact x on the judgement line.
+      if (hand.age > 0.15) continue
+      // Keep the badge centred on the original palm, including when it
+      // moves outside of its own half or across the judgement line.
       const cx = x(s * (hand.x + 0.5), line),
-        cy = line + h * (0.093 + 0.067 * hand.y)
-      const size = Math.min(unit * 0.52, h * 0.102)
-      c.globalAlpha = selected(hand) === -1 ? 0.25 : 1
-      c.fillStyle = tint
-      c.fillRect(cx - 2, line, 4, cy - line)
-      poly('#fff', cx - size * 0.11, line + 5, cx, line - size * 0.09, cx + size * 0.11, line + 5)
+        cy = view ? view.top + hand.y * view.height : line + h * (0.093 + 0.067 * hand.y)
+      const size = view ? Math.min(unit * 0.35, h * 0.072) : Math.min(unit * 0.52, h * 0.102)
+      const active = selected(hand) !== -1
+      if (active) {
+        c.fillStyle = view ? tint + 'ad' : tint
+        c.fillRect(cx - 1.5, line, 3, cy - line)
+        poly('#fff', cx - size * 0.14, line + 5, cx, line - size * 0.14, cx + size * 0.14, line + 5)
+      }
       c.save()
+      c.globalAlpha = active ? 1 : 0.45
       c.translate(cx, cy)
-      c.rotate(s * -0.1)
-      plate(0, 0, size * 1.14, size, ink)
-      plate(0, 0, size * 1.03, size * 0.9, tint)
-      plate(0, 0, size * 0.94, size * 0.81, ink)
+      if (view) {
+        c.beginPath()
+        c.arc(0, 0, size * 0.57, 0, 2 * Math.PI)
+        c.fillStyle = ink + 'af'
+        c.fill()
+        c.strokeStyle = tint
+        c.lineWidth = Math.max(2, size * 0.056)
+        c.stroke()
+        c.strokeStyle = '#fff'
+        c.lineWidth = 2
+        for (let i = 0; i < 4; i++) {
+          c.beginPath()
+          c.arc(0, 0, size * 0.72, Math.PI * (i * 0.5 - 0.073), Math.PI * (i * 0.5 + 0.073))
+          c.stroke()
+        }
+      } else {
+        c.rotate(s * -0.1)
+        plate(0, 0, size * 1.14, size, ink)
+        plate(0, 0, size * 1.03, size * 0.9, tint)
+        plate(0, 0, size * 0.94, size * 0.81, ink)
+      }
       const px = size / 15
       c.fillStyle = tint
       paw.forEach((row, i) => {

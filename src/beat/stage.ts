@@ -46,7 +46,7 @@ function pixels(canvas: HTMLCanvasElement) {
   return { c, box, oval, line, star }
 }
 
-function skyline(canvas: HTMLCanvasElement, song: number, menu: boolean) {
+function skyline(canvas: HTMLCanvasElement, song: number, menu: boolean, speakerOffset: number) {
   const { box, line, oval, star, c } = pixels(canvas)
   let seed = 884
   const rand = (range: number) => {
@@ -117,7 +117,7 @@ function skyline(canvas: HTMLCanvasElement, song: number, menu: boolean) {
   }
   box(0, 165, w, 2, ink)
   for (const side of [-1, 1]) {
-    const x = mid + side * (menu ? 109 : Math.round(mid * 0.76))
+    const x = mid + side * speakerOffset
     box(x - 20, 123, 41, 82, ink)
     box(x - 18, 125, 37, 78, '#7a589c')
     box(x - 17, 126, 35, 78, '#352765')
@@ -208,12 +208,13 @@ export class Stage {
   hit(side: Side, t: number) {
     this.struck[side] = t
   }
-  draw(t: number, beat: number, song: number, menu: boolean, reduced: boolean) {
+  draw(t: number, beat: number, song: number, menu: boolean, reduced: boolean, live = false) {
     const canvas = this.canvas,
       { c, box, line, oval, star } = this.ctx
     const w = 2 * Math.ceil((108 * canvas.clientWidth) / Math.max(1, canvas.clientHeight))
-    // Double the buffer in play so the small on-stage dancer keeps its pixel edges.
-    const scale = menu ? 1 : 2
+    // Give the dancer room beside the straight camera lanes.
+    const scale = menu ? 1 : live ? 3 : 2
+    const speakerOffset = menu ? 109 : Math.round((w / 2) * (live ? 0.84 : 0.76))
     if (canvas.width !== w * scale || song !== this.lastSong || this.menu !== menu) {
       this.bg.width = w
       this.bg.height = 216
@@ -222,7 +223,7 @@ export class Stage {
       c.setTransform(scale, 0, 0, scale, 0, 0)
       c.imageSmoothingEnabled = false
       this.menu = menu
-      skyline(this.bg, song, menu)
+      skyline(this.bg, song, menu, speakerOffset)
       this.lastSong = song
     }
     const mid = w / 2
@@ -233,10 +234,10 @@ export class Stage {
     const sides = [-1, 1]
     for (const [i, s] of sides.entries()) {
       const glow = handColors[i]
-      const x = mid + s * (menu ? 109 : Math.round(mid * 0.76))
+      const x = mid + s * speakerOffset
       oval(x, 151, 5 + bob, 5 + bob, glow)
       oval(x, 151, 4 + bob, 4 + bob, ink)
-      for (let j = 0; j < Math.max(0, (mid - (menu ? 130 : Math.round(mid * 0.76) + 21)) / 5); j++) {
+      for (let j = 0; j < Math.max(0, (mid - speakerOffset - 21) / 5); j++) {
         const n = 2 + Math.floor(2 * (1 + Math.sin(j * 0.68 + (reduced ? 0 : beat * 2 + s)))) + bob
         for (let k = 0; k < n; k++)
           box(x + s * (21 + j * 5), 199 - k * 4, 4, 3, k > 5 ? yellow : k > 2 ? glow : '#6847ac')
@@ -275,8 +276,8 @@ export class Stage {
     const sway = reduced ? 0 : Math.sin(beat * Math.PI)
     if (menu) c.translate(mid + Math.round(sway * 3), 0)
     else {
-      const size = Math.min(0.5, w / 650)
-      c.translate(mid - Math.round(mid * 0.76), Math.round(123 - 205 * size))
+      const size = Math.min(1 / scale, w / (live ? 990 : 650))
+      c.translate(mid - speakerOffset, Math.round(123 - 205 * size))
       c.scale(size, size)
     }
     const ax = 68,

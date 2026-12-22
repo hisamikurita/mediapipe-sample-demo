@@ -1,6 +1,7 @@
 import { handPose, type Point } from './hands'
 
 export type Pose = ReturnType<typeof handPose>
+type Detection = { hands: Point[][]; frame?: ImageBitmap }
 
 // A failed GPU context stays on CPU until the next page load.
 let gpuFailed = false
@@ -18,12 +19,31 @@ export class Camera {
   private timeout?: number
   private video = document.querySelector('video')!
 
+  constructor(private readonly mirror?: HTMLCanvasElement) {}
+
+  private display(frame: ImageBitmap) {
+    const mirror = this.mirror!
+    if (mirror.width !== frame.width || mirror.height !== frame.height) {
+      mirror.width = frame.width
+      mirror.height = frame.height
+      mirror.parentElement!.style.aspectRatio = mirror.width + '/' + mirror.height
+    }
+    const ctx = mirror.getContext('2d')!
+    ctx.setTransform(-1, 0, 0, 1, mirror.width, 0)
+    ctx.drawImage(frame, 0, 0)
+    mirror.hidden = false
+  }
+
   stop() {
     this.stopped = true
     clearTimeout(this.timeout)
     this.worker?.terminate()
     this.stream?.getTracks().forEach((track) => track.stop())
     if (this.video.srcObject === this.stream) this.video.srcObject = null
+    if (this.mirror) {
+      this.mirror.hidden = true
+      this.mirror.width = 0
+    }
   }
 
   async open(
@@ -92,14 +112,18 @@ export class Camera {
           startDetector('CPU')
         }
         try {
+          let slowFrames = 0
           const worker = new Worker(new URL('./tracker.worker.ts', import.meta.url), { type: 'module' })
           this.worker = worker
           this.timeout = window.setTimeout(fallback, delegate === 'GPU' ? 10000 : 25000)
           worker.onerror = worker.onmessageerror = () => {
             if (this.worker === worker) fallback()
           }
-          worker.onmessage = ({ data }: MessageEvent<Point[][] | 'ready' | 'failed'>) => {
-            if (this.stopped || this.worker !== worker) return
+          worker.onmessage = ({ data }: MessageEvent<Detection | 'ready' | 'failed'>) => {
+            if (this.stopped || this.worker !== worker) {
+              if (typeof data !== 'string') data.frame?.close()
+              return
+            }
             if (data === 'failed') return fallback()
             if (data === 'ready') {
               this.ready = true
@@ -107,9 +131,28 @@ export class Camera {
             }
             clearTimeout(this.timeout)
             this.pending = false
-            onPose(handPose(data, video.videoWidth / video.videoHeight), this.sentAt)
+            const aspect = data.frame
+              ? data.frame.width / data.frame.height
+              : video.videoWidth / video.videoHeight
+            if (data.frame) {
+              // Some drivers mask the software renderer. Switch during warm-up
+              // if several consecutive frames exceed the tracking budget.
+              if (delegate === 'GPU' && !this.mirror?.parentElement?.hidden) {
+                slowFrames = performance.now() - this.sentAt > 100 ? slowFrames + 1 : 0
+                if (slowFrames >= 3) {
+                  data.frame.close()
+                  return fallback()
+                }
+              }
+              try {
+                this.display(data.frame)
+              } finally {
+                data.frame.close()
+              }
+            }
+            onPose(handPose(data.hands, aspect), this.sentAt)
           }
-          worker.postMessage({ model, delegate })
+          worker.postMessage({ model, delegate, returnFrame: !!this.mirror })
         } catch {
           fallback()
         }
