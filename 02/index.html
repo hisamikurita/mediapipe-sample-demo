@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1b143f">
+  <title>PAW BEAT｜ぱっちーのエアドラム</title>
+  <meta name="description" content="音に合わせて両手を振り下ろそう。Webカメラで遊ぶ、ぱっちーのエアドラム。">
+  <link rel="canonical" href="https://hisamikurita.github.io/mediapipe-sample-demo/02/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="PAW BEAT｜ぱっちーのエアドラム">
+  <meta property="og:description" content="音に合わせて両手を振り下ろそう。Webカメラで遊ぶ、ぱっちーのエアドラム。">
+  <meta property="og:url" content="https://hisamikurita.github.io/mediapipe-sample-demo/02/">
+  <meta property="og:image" content="https://hisamikurita.github.io/mediapipe-sample-demo/paw-beat.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="夕焼けの街で水色とピンクのドラムを叩くぱっちー">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://hisamikurita.github.io/mediapipe-sample-demo/paw-beat.png">
+  <link rel="icon" href="/beat.svg">
+  <script type="module" src="/src/beat/main.ts"></script>
+</head>
+<body>
+  <svg style="display:none" aria-hidden="true">
+    <symbol id="cam" viewBox="0 0 24 24"><rect x="1" y="5" width="14" height="14" rx="2"/><path d="M17 10 23 6V18L17 14Z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5 2 21 12 5 22Z"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7 11 4 4 6-7" stroke="currentColor" stroke-width="2.4" fill="none"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m7 3 10 9-10 9" fill="none" stroke="currentColor" stroke-width="4"/></symbol>
+  </svg>
+  <main id="stage">
+    <h1 class="sr">PAW BEAT</h1>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <nav id="demos" aria-label="デモを切り替える">
+      <a href="../">DEMO</a><a href="../01/" aria-label="01 FEST SHIFT">01</a><b aria-current="page">02</b>
+    </nav>
+    <button id="help">遊び方 <span>?</span></button>
+    <div id="game" hidden>
+      <canvas id="lanes" aria-hidden="true"></canvas>
+      <header>
+        <div class="score"><small id="mode">SCORE</small><strong id="score">000000</strong></div>
+        <div class="playing"><strong id="track"></strong><div class="progress"><i id="progress"></i></div></div>
+        <button id="pause">Ⅱ　一時停止</button>
+      </header>
+      <div id="count" role="status"></div>
+      <div id="combo" hidden><b></b>COMBO</div>
+      <div id="seen"><span>左手</span><span>右手</span></div>
+    </div>
+    <div id="mobile" hidden>このゲームはPCで操作してください。</div>
+  </main>
+  <section id="console" aria-label="選曲">
+    <div id="deck">
+      <div class="select">
+        <button id="prev" aria-label="前の曲"><svg><use href="#next"/></svg></button>
+        <div class="song" aria-live="polite">
+          <div class="track-info"><span id="number"></span><span id="level"></span></div>
+          <strong id="title"></strong>
+          <div class="stats"><span id="tempo"></span><i></i><span id="duration"></span><i></i><span id="best"></span></div>
+        </div>
+        <button id="next-song" aria-label="次の曲"><svg><use href="#next"/></svg></button>
+      </div>
+      <div class="actions">
+        <button id="start" class="primary"><svg><use href="#cam"/></svg>カメラでスタート</button>
+        <button id="watch"><svg><use href="#play"/></svg>お手本を見る</button>
+        <p><svg><use href="#shield"/></svg>カメラ映像はPC内で処理し、保存・外部送信しません</p>
+      </div>
+    </div>
+  </section>
+  <dialog id="panel" aria-labelledby="heading">
+    <div id="eyebrow"></div>
+    <h2 id="heading" tabindex="-1" autofocus></h2>
+    <div id="guide" hidden>
+      <p>手のひらをカメラに向け、肩幅に広げます。マークが下の判定ラインに重なる瞬間に、同じ色の手をサッと下げよう。</p>
+      <div class="legend"><b>↓ 左手</b><b>↓ 右手</b></div>
+      <p>叩いたら手を戻して次の音へ。左右に同時に来たら両手で！</p>
+      <p>PCのWebカメラとMediaPipeを使います。映像は保存せず、外部に送信しません。</p>
+    </div>
+    <div id="preview" hidden>
+      <video muted playsinline></video>
+      <div class="hand left">L</div><div class="hand right">R</div>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="result" hidden></div>
+    <button class="primary" id="accept"></button>
+    <button id="back">選曲に戻る</button>
+  </dialog>
+</body>
+</html>

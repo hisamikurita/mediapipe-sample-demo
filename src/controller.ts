@@ -9,7 +9,7 @@ function frames(bike: boolean) {
   if (!images) {
     images = ['-empty', '-loose', ''].map((suffix) => {
       const img = new Image()
-      img.src = import.meta.env.BASE_URL + key + suffix + '.webp'
+      img.src = '../' + key + suffix + '.webp'
       return img
     })
     sprites.set(key, images)
@@ -53,7 +53,7 @@ export function flatControl(
   if (!palms) return
   if (!palm) {
     palm = new Image()
-    palm.src = import.meta.env.BASE_URL + 'wheel-palm.webp'
+    palm.src = '../wheel-palm.webp'
   }
   if (!palm.naturalWidth) return
   for (const i of [0, 1]) {

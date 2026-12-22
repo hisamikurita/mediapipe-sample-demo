@@ -105,7 +105,7 @@ WebGL 2では、読み込みが終わると静止画から [scene.ts](src/three/
 
 [render.mjs](art/render.mjs) がゲームと同じモデルからタイトル画、選択ボタンの画像、WebGL 2を使えないPC用の背面画像を出力します。背景を変更したら `backdrop-*.webp`、`harbour.webp` と `title-*.webp`、`sky.webp` を更新します。車種を変更したら対応するタイトル画と `foil-*.webp`、`select-*.webp`、背面の `car-0.webp` または `rear-*.webp` を更新します。ライバルの7枠は陸上用の `car-1.webp` から `car-7.webp` と水上用の `board-1.webp` から `board-7.webp` で、順序は [vehicles.ts](src/vehicles.ts) の `rivalGrid` と同じです。操作用ハンドルは `wheel.webp` と `bars.webp` に加え、各ファイルの `-open`、`-loose`、`-empty` と、開いた手のひら `wheel-palm.webp` も一緒に更新します。
 
-会場と背景を更新するときは `render(true)` を使えます。マップの先頭表示用の `driver-0.webp`（自分）から `driver-7.webp`（CPU 7）も出力されます。`npm run dev` でページを開き、開発者ツールのコンソールで以下を実行します。出力したWebPを同名で `public/` に置きます。
+会場と背景を更新するときは `render(true)` を使えます。マップの先頭表示用の `driver-0.webp`（自分）から `driver-7.webp`（CPU 7）も出力されます。`npm run dev` で開発サーバーを起動して `/01/` を開き、開発者ツールのコンソールで以下を実行します。出力したWebPを同名で `public/` に置きます。
 
 ```js
 const { render } = await import('/art/render.mjs')

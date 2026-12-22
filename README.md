@@ -1,8 +1,32 @@
-# FEST SHIFT　ぱっちーと迷子のハート
+# Hand Arcade
 
-[![FEST SHIFT](public/ogp.jpg)](https://hisamikurita.github.io/mediapipe-sample-demo/)
+[デモ一覧](https://hisamikurita.github.io/mediapipe-sample-demo/)　・　[01 FEST SHIFT](https://hisamikurita.github.io/mediapipe-sample-demo/01/)　・　[02 PAW BEAT](https://hisamikurita.github.io/mediapipe-sample-demo/02/)
 
-**[PCでゲームを開く](https://hisamikurita.github.io/mediapipe-sample-demo/)**
+PCのWebカメラとMediaPipeを使い、手の動きで遊ぶゲーム集です。映像と手の位置はブラウザ内で処理し、保存・外部送信しません。
+
+## 02 PAW BEAT　ぱっちーのエアドラム
+
+[![PAW BEAT](public/paw-beat.png)](https://hisamikurita.github.io/mediapipe-sample-demo/02/)
+
+1. 左右の矢印で曲を選びます。「お手本を見る」ならカメラを使わずに曲と譜面を確認できます。
+2. 「カメラでスタート」を押し、両手のひらを肩幅に広げてカメラに向けます。両手を認識すると4拍のカウントが始まります。
+3. マークが下の輪に重なる瞬間に、水色のLは左手、ピンクのRは右手、同時なら両手をサッと下げます。叩いたら手を上げて次の音に備えます。
+
+曲ごとのベストスコアはプレイしたブラウザに残ります。手が見えなくなったり、別のタブに移動したりすると一時停止します。
+
+| 曲 | 難易度 | BPM |
+| --- | --- | ---: |
+| Sunset Parade | EASY | 104 |
+| Soda Splash | NORMAL | 120 |
+| Midnight Dash | HARD | 138 |
+
+譜面は [src/beat/music.ts](src/beat/music.ts) にあります。オリジナル音源のMP3はリポジトリに含まれます。音源を作り直す場合はFFmpegを用意し、`node --experimental-strip-types art/music.mjs` を実行します。
+
+## 01 FEST SHIFT　ぱっちーと迷子のハート
+
+[![FEST SHIFT](public/ogp.jpg)](https://hisamikurita.github.io/mediapipe-sample-demo/01/)
+
+**[PCでゲームを開く](https://hisamikurita.github.io/mediapipe-sample-demo/01/)**
 
 MediaPipe Hand Landmarker で両手の傾きを読み取る、ブラウザ用のカーレースゲームです。ぱっちーと一緒に昼の野外フェスから地球の軌道を経て海へ向かい、全長3 kmのコースで7台のライバルと順位を競います。
 
@@ -59,9 +83,17 @@ npm run dev
 
 ## GitHub Pages
 
-`main` にプッシュすると [Pagesのワークフロー](.github/workflows/pages.yml) がテストとビルドを実行し、成功したときに `dist/` を配信します。サイトのURLを変更するときは、`index.html` の canonical、og:url、og:image、twitter:image も更新してください。
+`main` にプッシュすると [Pagesのワークフロー](.github/workflows/pages.yml) がテストとビルドを実行し、成功したときに `dist/` を配信します。サイトのURLを変更するときは、トップと各デモの `index.html` にある canonical と共有用メタデータのURLも更新してください。
 
-[共有用画像](public/ogp.jpg) はゲームの3Dモデルとロゴから生成した1200×630のJPEGです。更新時はローカル開発サーバーでタイトル画面を開き、ブラウザのコンソールで次のコードを実行して、ダウンロードしたファイルを `public/ogp.jpg` に置きます。
+### 次のデモの追加
+
+1. `03/index.html` のように、リポジトリ直下に2桁の番号でディレクトリを作ります。[Viteの設定](vite.config.js) が各ページを自動で検出します。
+2. [トップページ](index.html) に `./03/` へのリンクを追加します。デモから一覧へは `../`、実行時に `public/` の素材を読み込む場合は `../ファイル名` を使います。
+3. `npm test` と `npm run build` で確認し、`main` に反映します。既存のデモと同じワークフローで公開されます。
+
+### 01の共有用画像
+
+[共有用画像](public/ogp.jpg) はゲームの3Dモデルとロゴから生成した1200×630のJPEGです。更新時はローカル開発サーバーの `/01/` でタイトル画面を開き、ブラウザのコンソールで次のコードを実行して、ダウンロードしたファイルを `public/ogp.jpg` に置きます。
 
 ```js
 const { poster } = await import('/art/ogp.mjs')
@@ -71,7 +103,7 @@ link.download = 'ogp.jpg'
 link.click()
 ```
 
-## 操作
+## 01の操作
 
 **Webカメラの映像は保存せず、外部に送信しません。** [カメラの準備](art/previews/fest/setup.webp)からレース中まで、MediaPipeがこのPC内で両手の動きを認識します。
 
@@ -94,6 +126,7 @@ link.click()
 
 - `npm test` で手の向き、無効な入力、車重と加速の違い、コーナー加速、スリップストリーム、落下復帰、高速での追突、側面接触、壁際の多重衝突、完走と順位の判定をテストします。しっぽの長さと揺れの減衰、エンジン回転の変化、マップの分岐、先頭表示、各車種の当たり判定やGLBの構造、加速帯の位置、カーブの角度や接続、観客席やテント、観覧車と車線の間隔、旗や照明の配置、ピクトグラムの向きも検査します。
 - ステージのテストでは波の影響、ゲートの通過と失敗、障害物への衝突、ハートの回収と受け渡しを検査します。車種の連続切り替えと自動画質調整も対象です。
+- 02では3曲の譜面と音源、左右の打ち分け、同時打ち、連打の抑制、認識の遅れ、コンボとスコアを検査します。
 - `npm run build` で型検査し、配信用ファイルを `dist/` に生成します。
 - `npm run preview` でビルド結果を確認できます。公開時は `dist/` をまとめて静的ホスティングに配置します。
 

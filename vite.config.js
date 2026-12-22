@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
@@ -6,6 +6,12 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     rolldownOptions: {
+      input: [
+        'index.html',
+        ...readdirSync('.', { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && /^\d{2}$/.test(entry.name))
+          .map((entry) => entry.name + '/index.html'),
+      ],
       output: {
         codeSplitting: {
           groups: [

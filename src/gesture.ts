@@ -1,6 +1,7 @@
 import { clamp } from './race.ts'
 
-export type Point = { x: number; y: number; z?: number }
+import { handPose as wheelPose, type Point } from './hands.ts'
+export { wheelPose, type Point }
 export type Grips = readonly [number, number]
 export const holding: Grips = [1, 1]
 
@@ -19,27 +20,6 @@ export function freePalm(bike: boolean, side: number, point?: Point | null) {
   if (!point) return { x: side * (bike ? 1.67 : 1.32), y: 0.25 }
   const limit = bike ? 2.2 : 1.9
   return { x: Math.max(-limit, Math.min(limit, point.x)), y: Math.max(0.035, Math.min(0.77, point.y)) }
-}
-
-function palm(points: Point[]) {
-  let x = 0,
-    y = 0
-  for (const i of [0, 5, 9, 13, 17]) {
-    x += points[i].x
-    y += points[i].y
-  }
-  return { x: 1 - x / 5, y: y / 5 }
-}
-
-// Mirrored camera coordinates, independent of MediaPipe's hand ordering.
-export function wheelPose(hands: Point[][], aspect: number) {
-  const points = hands
-    .filter((hand) => hand.length >= 21 && hand.every(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z ?? 0)))
-    .map(palm)
-    .sort((a, b) => a.x - b.x)
-  const [left, right] = points
-  if (!right || right.x - left.x < 0.14) return { points, aspect, angle: null }
-  return { points, aspect, angle: Math.atan2(right.y - left.y, (right.x - left.x) * aspect) }
 }
 
 // A detected palm holds its side throughout a turn. Only the outer strip of

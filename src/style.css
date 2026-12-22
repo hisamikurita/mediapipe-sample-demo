@@ -494,3 +494,11 @@ dialog .privacy strong { font-size: 1.16em; }
   .loading { animation: none; }
   #garage::before,button,#garage img,#garage button::before,.action::before,.action .next { transition: none; }
 }
+
+.demos { display: flex; align-items: center; font: 900 15px var(--number); padding: 0 7px; border-right: 1px solid #142e6930; }
+.demos a, .demos b { padding: 6px 10px; border-radius: 4px; line-height: 1; color: var(--blue); text-decoration: none; }
+.demos a:first-child { font-size: .76em; letter-spacing: .05em; }
+.demos a:hover { background: #cff2ff; }
+.demos b { color: white; background: var(--patch); }
+body:has(#menu[hidden]) .demos { display: none; }
+@media (max-width: 940px) { .demos a, .demos b { padding: 5px; font-size: 12px; } }

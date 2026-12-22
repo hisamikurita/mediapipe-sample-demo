@@ -199,7 +199,7 @@ export async function loadAssets() {
   // leave a partially loaded model submitting work to a disposed decoder.
   const buffers = await Promise.all(
     ['harbour', 'traffic', 'voyage', 'crew', 'orbit', ...vehicleIds].map(async (name) => {
-      const response = await fetch(import.meta.env.BASE_URL + 'models/' + name + '.glb')
+      const response = await fetch('../models/' + name + '.glb')
       if (!response.ok) throw new Error('Unable to load ' + name + ' (' + response.status + ')')
       return response.arrayBuffer()
     }),

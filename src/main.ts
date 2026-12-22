@@ -106,7 +106,7 @@ const choices = vehicleIds.map((id) => {
   button.type = 'button'
   button.dataset.vehicle = id
   image.alt = ''
-  image.src = import.meta.env.BASE_URL + 'select-' + id + '.webp'
+  image.src = '../select-' + id + '.webp'
   const name = document.createElement('span')
   name.textContent = vehicles[id]
   button.append(image, name)
@@ -157,7 +157,7 @@ function selectVehicle(id: Vehicle) {
   lastPreview = -Infinity
   const file = titleImage(id)
   // CSS resolves a relative URL in var() against the built stylesheet in assets/.
-  const url = new URL(import.meta.env.BASE_URL + file + '.webp', document.baseURI)
+  const url = new URL('../' + file + '.webp', document.baseURI)
   menu.style.setProperty('--hero', 'url("' + url.href + '")')
   for (const button of choices) button.setAttribute('aria-pressed', String(button.dataset.vehicle === id))
 }
@@ -360,7 +360,7 @@ function complete() {
   stopCamera()
   byId('place').textContent = String(race.position)
   const image = byId('finish-car') as HTMLImageElement
-  image.src = import.meta.env.BASE_URL + 'select-' + race.vehicle + '.webp'
+  image.src = '../select-' + race.vehicle + '.webp'
   image.alt = vehicles[race.vehicle]
   byId('stats').textContent = formatTime(race.elapsed)
   const newRecord = race.elapsed < best

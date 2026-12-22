@@ -121,7 +121,7 @@ export class LapMap {
       this.first = leader
       document.getElementById('leader')!.textContent = leader ? 'CPU ' + leader : 'YOU'
       const image = document.getElementById('leader-car') as HTMLImageElement
-      image.src = import.meta.env.BASE_URL + 'driver-' + leader + '.webp'
+      image.src = '../driver-' + leader + '.webp'
       for (const pin of this.pins) pin.marker.classList.toggle('leading', pin.id === leader)
     }
     const station = Math.floor(s)

@@ -19,7 +19,7 @@ export class FlatRenderer {
         ...rivalGrid.map((_, i) => 'board-' + (i + 1)),
         ...vehicleIds.map(id => 'motion-' + id), 'backdrop-orbit', 'backdrop-pearl', 'backdrop-sea', 'backdrop-azure'].map(async (name) => {
         const image = new Image()
-        image.src = import.meta.env.BASE_URL + name + '.webp'
+        image.src = '../' + name + '.webp'
         await image.decode()
         return image
       }),
