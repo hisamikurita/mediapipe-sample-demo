@@ -1,0 +1,19 @@
+{
+  "orbit": { "start": 360, "blend": 95 },
+  "voyage": { "entry": 840, "sea": 1200, "shore": 2040, "exit": 2400, "transition": 56 },
+  "road": { "halfWidth": 7.2, "branchWidth": 14.4, "approach": 62, "merge": 78, "flare": 28, "lane": 4.6 },
+  "orbitalDrops": [[390,474], [552,612], [690,768]],
+  "startLine": 14,
+  "boostLanes": [0, 1, 0, -1, 1, -1, 0, 1, -1, 0],
+  "curves": [
+    { "start": 64, "end": 304, "offset": -50, "crest": 7 },
+    { "start": 525, "end": 829, "offset": 67, "crest": 15 },
+    { "start": 2666, "end": 2984, "offset": 74, "crest": 12 }
+  ],
+  "forks": [
+    { "start": 318, "end": 516, "spread": 54, "rise": 32, "dip": 6, "skew": 0.50, "high": 1 },
+    { "start": 1224, "end": 1380, "spread": 42, "rise": 22, "dip": 5, "skew": -0.32, "high": -1 },
+    { "start": 1548, "end": 1758, "spread": 47, "rise": 25, "dip": 4, "skew": -0.42, "high": -1 },
+    { "start": 2436, "end": 2664, "spread": 64, "rise": 36, "dip": 10, "skew": -0.48, "high": 1 }
+  ]
+}

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#096fca">
+  <title>FEST SHIFT｜ぱっちーと迷子のハート</title>
+  <meta name="description" content="両手を傾けて、ぱっちーとフェス会場から宇宙、波の上へ。PCのWebカメラで遊ぶ3Dレースゲーム。カメラ映像は保存せず、外部に送信しません。">
+  <link rel="canonical" href="https://hisamikurita.github.io/mediapipe-sample-demo/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="FEST SHIFT">
+  <meta property="og:title" content="FEST SHIFT｜ぱっちーと迷子のハート">
+  <meta property="og:description" content="両手を傾けて、ぱっちーとフェス会場から宇宙、波の上へ。PCのWebカメラで遊ぶ3Dレースゲーム。">
+  <meta property="og:url" content="https://hisamikurita.github.io/mediapipe-sample-demo/">
+  <meta property="og:image" content="https://hisamikurita.github.io/mediapipe-sample-demo/ogp.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="FEST SHIFTのロゴと、フェス会場で白いオープンカーから手を振るぱっちー">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FEST SHIFT｜ぱっちーと迷子のハート">
+  <meta name="twitter:description" content="両手を傾けて、ぱっちーとフェス会場から宇宙、波の上へ。PCのWebカメラで遊ぶ3Dレースゲーム。">
+  <meta name="twitter:image" content="https://hisamikurita.github.io/mediapipe-sample-demo/ogp.jpg">
+  <meta name="twitter:image:alt" content="FEST SHIFTのロゴと、フェス会場で白いオープンカーから手を振るぱっちー">
+  <link rel="icon" href="./flag.svg">
+  <link rel="preload" as="image" href="./harbour.webp">
+  <script type="module" src="./src/entry.ts"></script>
+</head>
+<body>
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-heart" viewBox="0 0 40 40">
+      <path d="M20 36C11 29 2 22 2 13 2 2 14 0 20 8 26 0 38 2 38 13 38 22 29 29 20 36Z" fill="#ff635c" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M8 14q0-4 4-5" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="i-fest" viewBox="0 0 40 40">
+      <path fill="#fff6dc" d="M4 22h32v14H4zM1 22C8 20 16 13 20 7q7 11 19 15z"/>
+      <path fill="#ff6d63" d="M20 7Q14 19 8 22h7zM20 7l5 15h7Q26 19 20 7M4 22h5v14H4zm27 0h5v14h-5z"/>
+      <path fill="#152e78" d="m14 36 6-14 6 14z"/>
+      <path fill="#ffd452" d="M19 10V1l13 3-11 3v3z"/>
+    </symbol>
+    <symbol id="i-planet" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="13" fill="#ffca46"/>
+      <path d="M8 25a13 13 0 0 0 24-10z" fill="#ff7d69"/>
+      <path d="M7 21C-9 38 50 13 32 15" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M34 1l1.7 4.3L40 7l-4.3 1.7L34 13l-1.7-4.3L28 7l4.3-1.7z" fill="#fff"/>
+    </symbol>
+    <symbol id="i-wave" viewBox="0 0 40 40">
+      <path fill="#64edff" d="M1 34C9 25 11 5 25 5q12 0 14 11-11-6-13 4-1 11 13 14z"/>
+      <path d="M1 34C13 26 9 2 28 5q9 1 11 11-19-11-17 10-7-10 3-17C12 15 16 29 1 34z" fill="#fff"/>
+      <path d="M6 36q10-2 14-11 6 10 14 11z" fill="#2791ff"/>
+    </symbol>
+    <symbol id="i-show" viewBox="0 0 40 40">
+      <path fill="#ffdc55" d="M0 14h4v16H0zm6-5h4v26H6zm24 0h4v26h-4zm6 5h4v16h-4z"/>
+      <use href="#i-heart" x="6" y="7" width="28" height="28"/>
+      <path stroke="white" stroke-width="2.5" stroke-linecap="round" d="m13 4 2 3m5-6v4m7-1-2 3"/>
+    </symbol>
+    <symbol id="i-ice" viewBox="0 0 40 40">
+      <g stroke="white" stroke-width="2.1" stroke-linejoin="round">
+        <path d="M4 11 20 3l16 8-16 8Z" fill="#aef7ff"/><path d="M4 11v18l16 8V19z" fill="#53bfff"/>
+        <path d="M20 37l16-8V11l-16 8z" fill="#346ee3"/><path d="m12 15 1 6-3 2 3 8m17-16-4 6 4 3-5 8" fill="none"/>
+      </g>
+    </symbol>
+    <symbol id="i-ball" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="18" fill="#fff"/>
+      <path d="M13 15Q9 9 17 3q-9 1-13 10zM17 17q12-4 18 10-2 6-9 9-1-13-9-19" fill="#ff625b"/>
+      <path d="M15 17Q19 6 30 7q6 4 6 10-8-6-21 0M14 17Q4 21 5 28l7 7q-4-10 2-18" fill="#158be4"/>
+      <circle cx="15" cy="16" r="4" fill="#ffc545" stroke="white" stroke-width="2"/>
+    </symbol>
+    <symbol id="i-ring" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="16" stroke="#5cfaff" stroke-dasharray="13 3.76" stroke-width="5" fill="none"/>
+      <path fill="#fff" d="m12 27 8-8 8 8v-6l-8-8-8 8z"/>
+    </symbol>
+    <symbol id="i-curve" viewBox="0 0 40 40">
+      <path d="M8 35V22q0-10 10-10h11m-7-8 9 8-9 9" fill="none" stroke="#ffda4f" stroke-width="6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-rescue" viewBox="0 0 40 40">
+      <path d="M8 34h24M20 27V7M9 17 20 6l11 11" stroke="#fff" fill="none" stroke-width="5" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-edge" viewBox="0 0 40 40">
+      <path d="M4 36 20 4l16 32z" stroke="#ffca38" fill="none" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M20 15v10m0 3v4" stroke="#fff" stroke-width="4"/>
+    </symbol>
+    <symbol id="i-fork" viewBox="0 0 76 42">
+      <path d="M34 37V27L13 8m16 1H12v16" stroke="#ff806e" stroke-width="7" fill="none"/>
+      <path d="M41 37V27L62 8M46 9h18v17" stroke="#5affdb" stroke-width="7" fill="none"/>
+    </symbol>
+    <symbol id="i-draft" viewBox="0 0 40 40">
+      <path fill="none" stroke="currentColor" stroke-width="4" d="M3 12h15M1 20h21M6 28h12M19 6l14 14-14 14"/>
+    </symbol>
+    <symbol id="i-crash" viewBox="0 0 40 40"><path fill="#ff765c" d="m20 1 4 11L36 6l-6 12 10 6-13 2 2 12-10-8-10 7 1-12-10-5 11-5L7 3l10 8Z"/></symbol>
+    <symbol id="i-private" viewBox="0 0 28 30">
+      <path fill="#ffda57" d="M14 1C10 3.6 6 5 2 5v8c0 7 4.6 12.6 12 16 7.4-3.4 12-9 12-16V5c-4 0-8-1.4-12-4Z"/>
+      <path fill="none" stroke="#11265c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="m8.5 14.4 3.7 3.7 7.5-8"/>
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 28 24">
+      <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+        <rect x="2" y="3" width="24" height="15" rx="4"/>
+        <circle cx="14" cy="10.5" r="4"/>
+        <path d="M9 22h10" stroke-linecap="round"/>
+      </g>
+      <circle cx="22" cy="7" r="1.2"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 28 24">
+      <path d="M1 12h24M15 2l10 10-10 10" stroke="currentColor" stroke-width="3" fill="none"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <g stroke="currentColor" fill="none" stroke-width="2.2">
+        <circle cx="12" cy="13.5" r="9"/>
+        <path d="M8 1.5h8M12 2v2m6 3 3-3M12 8v6l3 2"/>
+      </g>
+    </symbol>
+    <symbol id="i-hands" viewBox="0 0 140 100">
+      <g fill="none" stroke="currentColor" stroke-width="6">
+        <ellipse cx="70" cy="50" rx="45" ry="32"/>
+        <path d="M25 50h90M70 50v31"/>
+      </g>
+      <circle cx="70" cy="50" r="12" fill="#ffcf38" stroke="currentColor" stroke-width="4"/>
+      <path d="M63 15h14v6H63z" fill="#ec4328"/>
+      <g id="hand" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+        <path d="M5 42C5 30 10 24 16 25Q21 21 27 25C35 25 37 34 36 41C42 35 49 42 44 50C38 59 30 66 21 66C10 66 5 56 5 42Z" fill="#3678ff"/>
+        <g fill="#222fbe" stroke="none">
+          <path d="M12 53C12 49 16 48 19 45C24 41 31 49 31 53C31 60 12 61 12 53Z"/>
+          <ellipse cx="14" cy="37" rx="3" ry="4" transform="rotate(-15 14 37)"/>
+          <ellipse cx="22" cy="34" rx="3.2" ry="4.3"/>
+          <ellipse cx="30" cy="38" rx="3" ry="4" transform="rotate(15 30 38)"/>
+          <circle cx="9.5" cy="43" r="1.8"/>
+        </g>
+      </g>
+      <use href="#hand" transform="translate(140) scale(-1 1)"/>
+    </symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24">
+      <path d="M7 2h2V0h3v2h2v6h3v2h4v2h2v8h-2v4H8v-2H6v-3H4v-3H2v-4h5V2zm2 0v14H7v-2H4v2h2v2h2v2h2v2h9v-3h2v-7h-5v-2h-4V2z" fill-rule="evenodd"/>
+    </symbol>
+    <symbol id="i-next" viewBox="0 0 20 16">
+      <path d="m3 2 6 6-6 6m9-12 6 6-6 6" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24">
+      <path d="M2 8H6L11 3Q13 2 13 4V20Q13 22 11 21L6 16H2Q1 16 1 15V9Q1 8 2 8"/>
+      <path d="M16 8Q19 12 16 16M20 5Q25 12 20 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24">
+      <path d="M2 8H6L11 3Q13 2 13 4V20Q13 22 11 21L6 16H2Q1 16 1 15V9Q1 8 2 8"/>
+      <path d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-full" viewBox="0 0 24 24">
+      <path d="M1 1h9v3H4v6H1zm13 0h9v9h-3V4h-6zM1 14h3v6h6v3H1zm19 0h3v9h-9v-3h6z"/>
+    </symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24">
+      <path d="M7 1h3v9H1V7h6zm7 0h3v6h6v3h-9zM1 14h9v9H7v-6H1zm13 0h9v3h-6v6h-3z"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M4 2h6v20H4zm10 0h6v20h-6z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 20 20"><path d="m2 4 2-2 6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6z"/></symbol>
+  </svg>
+
+  <main id="menu">
+    <section class="intro">
+      <h1><img src="./shift.svg" alt="FEST SHIFT"></h1>
+      <div class="mission" role="img" aria-label="ぱっちーがフェスのハートを追って宇宙から海へ。しっぽに乗せてステージへ届けよう。"><svg><use href="#i-fest"/></svg><i></i><svg><use href="#i-planet"/></svg><i></i><svg><use href="#i-wave"/></svg><i></i><svg><use href="#i-show"/></svg></div>
+      <div id="garage" role="group" aria-label="マシンを選ぶ"></div>
+      <div class="actions">
+        <div class="pc-note">
+          <svg aria-hidden="true" viewBox="0 0 32 26">
+            <path fill-rule="evenodd" d="M0 0h32v20H18v3h6v3H8v-3h6v-3H0zM3 3v14h26V3z"/>
+          </svg>
+          <span>このゲームは<strong>PC</strong>で操作してください。</span>
+        </div>
+        <div class="camera-start">
+          <p class="steering" id="camera-controls">
+            <svg aria-hidden="true"><use href="#i-hands"/></svg>
+            <span><strong>両手を傾けてハンドル操作</strong>MediaPipeがWebカメラで両手を認識します。</span>
+          </p>
+          <button class="action primary" id="camera" aria-describedby="camera-controls camera-privacy"><svg aria-hidden="true"><use href="#i-camera"/></svg>カメラでスタート<svg class="next" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <p class="privacy" id="camera-privacy">
+            <svg aria-hidden="true"><use href="#i-private"/></svg>
+            <strong>カメラ映像は保存せず、外部に送信しません</strong>
+          </p>
+        </div>
+        <button class="action touch-only" id="play-touch"><svg><use href="#i-touch"/></svg>タッチでスタート<svg class="next"><use href="#i-arrow"/></svg></button>
+      </div>
+    </section>
+    <div class="specs" role="status" aria-atomic="true">
+      <strong id="vehicle-type"></strong>
+      <span>最高速<b><span id="top-speed"></span> <small>km/h</small></b></span>
+      <span>加速<meter id="launch" min="0" max="5" aria-label="加速"></meter></span>
+      <span>重さ<meter id="mass" min="0" max="5" aria-label="重さ"></meter></span>
+    </div>
+    <footer>
+      <div class="best" hidden><svg><use href="#i-clock"/></svg>BEST <output id="record"></output></div>
+    </footer>
+  </main>
+  <div class="tools">
+    <button class="tool" id="help">遊び方</button>
+    <button class="tool" id="sound" aria-label="サウンドをオフにする"><svg><use href="#i-sound"/></svg></button>
+    <button class="tool" id="fullscreen" aria-label="全画面にする"><svg><use href="#i-full"/></svg></button>
+    <button class="tool" id="pause" aria-label="一時停止" hidden><svg><use href="#i-pause"/></svg></button>
+  </div>
+
+  <section id="game" aria-label="レース" hidden>
+    <canvas id="road"></canvas>
+    <div class="hud">
+      <div class="rank" aria-label="順位"><b id="rank">8</b><span>/ 8</span></div>
+      <div class="time"><svg aria-label="タイム"><use href="#i-clock"/></svg><span id="time">00:00.00</span></div>
+    </div>
+    <div class="progress" role="progressbar" aria-label="1周のコースと走行位置" aria-valuemin="0" aria-valuemax="3000">
+      <svg class="circuit" viewBox="0 0 340 210" aria-hidden="true">
+        <g id="course-lines" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+        <g transform="translate(171 142)">
+          <path d="M0 17V-6" stroke="#132553" stroke-width="5"/>
+          <path d="M0 17V-6" stroke="white" stroke-width="2"/>
+          <path fill="white" d="M1-6h24V9H1z"/>
+          <path fill="#132553" d="M1-6h6v5H1zm12 0h6v5h-6zM7-1h6v5H7zm12 0h6v5h-6zM1 4h6v5H1zm12 0h6v5h-6z"/>
+        </g>
+        <g id="map-links" stroke="#122451" stroke-width="2.7"/>
+        <g id="map-drivers"></g>
+      </svg>
+      <div class="front-runner" aria-hidden="true">
+        <svg viewBox="0 0 24 22"><path fill="#ffda54" d="M3 16 1 5l6 4L12 1l5 8 6-4-2 11zm0 2h18v3H3z"/></svg>
+        <img id="leader-car" alt=""><b id="leader"></b>
+      </div>
+    </div>
+    <div class="speed"><div id="charge" hidden><svg aria-hidden="true"><use/></svg><i></i></div><span class="reader" id="boost-status" role="status"></span><strong id="speed">0</strong> km/h<div class="rev-track"><div id="speed-meter"></div></div></div>
+    <canvas id="wheel" hidden></canvas>
+    <div id="tips" class="reader" role="status"></div>
+    <div id="story" class="reader" aria-live="polite"></div>
+    <div id="cue" aria-hidden="true" hidden><svg class="hint-icon"><use/></svg><svg class="hint-way"><use href="#i-next"/></svg></div>
+    <div id="message" role="status" hidden><span class="reader"></span><svg aria-hidden="true"><use/></svg></div>
+    <div id="impact" hidden>
+      <div class="impact-readout" role="status">
+        <svg aria-hidden="true"><use class="ice-icon" href="#i-ice"/><use class="ball-icon" href="#i-ball"/></svg>
+        <div><span class="reader" id="impact-kind"></span><b id="impact-loss"></b></div>
+      </div>
+    </div>
+    <div id="touch" hidden>
+      <button data-direction="-1" aria-label="左へ"><svg><use href="#i-next"/></svg></button>
+      <button data-direction="1" aria-label="右へ"><svg><use href="#i-next"/></svg></button>
+    </div>
+  </section>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button class="close" aria-label="閉じる"><svg><use href="#i-close"/></svg></button>
+    <h2 id="guide-title" tabindex="-1" autofocus>遊び方</h2>
+    <p class="privacy">
+      <svg aria-hidden="true"><use href="#i-private"/></svg>
+      <span><strong>カメラ映像は保存せず、外部に送信しません</strong>MediaPipeがこのPC内で両手の動きを認識します。</span>
+    </p>
+    <p>カメラに手のひらを向けて、両手を肩幅に広げます。高さをそろえて1秒待つと、レースが始まります。</p>
+    <div class="gestures">
+      <div><svg aria-hidden="true"><use href="#i-hands"/></svg>左に曲がる</div>
+      <div><svg aria-hidden="true"><use href="#i-hands"/></svg>まっすぐ</div>
+      <div><svg aria-hidden="true"><use href="#i-hands"/></svg>右に曲がる</div>
+    </div>
+    <p>手が映ると、ぱっちーが自動でハンドルを握ります。曲がりたい側の手を少し下げてください。加速は自動です。</p>
+    <div class="touch-only">
+      <h3><svg><use href="#i-touch"/></svg>タッチ操作</h3>
+      <p>画面の左右ボタンを押してハンドルを切ります。</p>
+    </div>
+    <p>左下のマップはコース1周分です。赤いハートが自分、数字がCPUの車番です。中央の王冠と顔は現在の1位を示します。</p>
+    <h3>迷子のハートを追いかけよう</h3>
+    <p>開演直前、フェスのハートが風にさらわれた！　会場から宇宙を抜け、海でハートに追いついたら、しっぽに乗せて会場まで届けよう。</p>
+    <p>カーブの内側にハンドルを切り、ぶつからずに走ると出口で加速します。前の車の後ろでは風のゲージがたまります。満タンになったら横に出て追い抜こう。</p>
+    <p>分岐は左右どちらにも加速帯があります。オレンジ色の路肩には柵がないので落下に注意！　トンネルでは光のリングをくぐるとさらに加速します。氷とコースの端に注意！</p>
+    <p>海では自動でボードに乗り換えます。波に流されるので、少し早めにハンドルを切ってボールをよけよう。</p>
+    <button class="action primary dismiss">マシン選択に戻る</button>
+  </dialog>
+
+  <dialog id="setup" aria-labelledby="setup-title" aria-describedby="setup-privacy">
+    <button class="close" aria-label="タイトルへ戻る"><svg><use href="#i-close"/></svg></button>
+    <h2 id="setup-title" tabindex="-1" autofocus>カメラの準備</h2>
+    <p class="privacy" id="setup-privacy">
+      <svg aria-hidden="true"><use href="#i-private"/></svg>
+      <span><strong>カメラ映像は保存せず、外部に送信しません</strong>MediaPipeがこのPC内で両手の動きを認識します。</span>
+    </p>
+    <div id="preview">
+      <video muted playsinline></video>
+      <canvas id="overlay"></canvas>
+      <span class="loading"></span>
+    </div>
+    <h3 id="status" role="status"></h3>
+    <p id="instruction"></p>
+    <button class="action primary" id="retry" hidden>もう一度試す</button>
+    <button class="alternative touch-only" id="switch">タッチでプレイ</button>
+  </dialog>
+
+  <dialog id="break" aria-labelledby="pause-title">
+    <h2 id="pause-title" tabindex="-1" autofocus>一時停止</h2>
+    <p id="pause-note"></p>
+    <button class="action primary" id="resume">レースを再開</button>
+    <button class="action restart">最初から走る</button>
+    <button class="alternative home">タイトルへ戻る</button>
+  </dialog>
+
+  <dialog id="result" aria-labelledby="result-title">
+    <h2 id="result-title" tabindex="-1" autofocus>フェス開演！</h2>
+    <svg class="delivered" role="img" aria-label="ハートを届けてステージが点灯"><use href="#i-show"/></svg>
+    <div class="finish-line">
+      <img id="finish-car" alt="">
+      <div class="place"><span id="place"></span> 位 <small>/ 8台</small></div>
+    </div>
+    <div class="result-row">タイム<strong id="stats"></strong></div>
+    <div class="result-row"><span id="best-label">ベストタイム</span><strong id="personal"></strong></div>
+    <div class="result-row">コーナー加速<strong id="corner-count"></strong></div>
+    <div class="result-row">スリップストリーム<strong id="draft-count"></strong></div>
+    <div class="result-row">加速板<strong id="boost-count"></strong></div>
+    <button class="action primary restart">もう一度走る</button>
+    <button class="alternative home">タイトルへ戻る</button>
+  </dialog>
+</body>
+</html>

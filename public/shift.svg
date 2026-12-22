@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 217" fill="#ffffff">
+  <title>FEST SHIFT</title>
+  <defs>
+    <path id="t" d="M0 0h96v29H66v73H30V29H0z"/>
+  </defs>
+  <g transform="translate(48 2) skewX(-12)">
+    <path d="M0 0h92v27H35v14h47v26H35v35H0zM99 0h89v26h-54v12h47v25h-47v13h55v26H99z"/>
+    <g transform="translate(194)">
+      <use href="#s"/>
+    </g>
+    <use href="#t" x="303"/>
+    <g transform="translate(401 10) scale(.86 .93)">
+      <path fill="#ffcf37" d="M0 18h72v12H0zM-3 39h65v12H-3zM5 60h52v12H5z"/>
+      <path fill="#ff6961" d="M47 14C26-15-15 11 3 44c9 16 29 30 44 41 15-11 35-25 44-41C109 11 68-15 47 14Z"/>
+      <path fill="none" stroke="white" stroke-linecap="round" stroke-width="6" d="M14 31c-1-8 4-14 10-15"/>
+    </g>
+    <g transform="translate(0 111)">
+      <path id="s" d="M0 68h36c1 8 7 12 18 12 9 0 14-3 14-8 0-6-8-7-24-10C21 58 3 53 3 31 3 10 21-2 52-2c32 0 50 11 51 34H68c-1-7-7-10-16-10-8 0-13 2-13 7 0 6 8 7 22 9 26 4 44 11 44 32 0 23-20 34-52 34C20 104 1 92 0 68Z"/>
+      <path d="M112 0h36v35h29V0h36v102h-36V65h-29v37h-36zm111 0h37v102h-37zm47 0h91v27h-55v13h46v26h-46v36h-36z"/>
+      <use href="#t" x="367"/>
+      <path d="M438 54h16v16h-16zm32 0h16v16h-16zm-16 16h16v16h-16zm-16 16h16v16h-16zm32 0h16v16h-16z" fill="#ff7669"/>
+    </g>
+  </g>
+</svg>

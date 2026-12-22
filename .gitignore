@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Local recordings with retired company and event marks
+art/previews/bike.png
+art/previews/buggy.png
+art/previews/dolly.png
+art/previews/engine-tail.mp4
+art/previews/grid.png
+art/previews/guide.png
+art/previews/heart-relay.mp4
+art/previews/orbit.mp4
+art/previews/patchy-race.mp4
+art/previews/relay-title.png
+art/previews/tandem.png
+art/previews/title.png
