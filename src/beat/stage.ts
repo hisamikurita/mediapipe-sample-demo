@@ -1,5 +1,5 @@
-// Artwork is drawn on a fixed-height pixel grid. The skyline is cached once
-// per song and viewport. Foreground characters move in whole pixel steps.
+// Keep the hand-drawn title and the lightweight stage for initial loading,
+// software graphics and context loss. The note highway is a separate layer.
 import type { Side } from './music.ts'
 
 const ink = '#19143f',
@@ -145,7 +145,7 @@ function skyline(canvas: HTMLCanvasElement, song: number, menu: boolean, speaker
 function logo(canvas: HTMLCanvasElement) {
   const { box, c, star } = pixels(canvas)
   c.save()
-  c.translate(Math.floor(canvas.width / 2) - 96, 20)
+  c.translate(Math.floor(canvas.width / 2) - 96, 17)
   for (const [padding, dy, col] of [
     [3, 5, ink],
     [3, 0, ink],
@@ -194,6 +194,11 @@ function logo(canvas: HTMLCanvasElement) {
 }
 
 export class Stage {
+  // Software WebGL is too slow for both drawing and on-beat recognition.
+  readonly hardware: boolean = false
+  private concert?: Awaited<ReturnType<typeof import('./rooftop').rooftop>>
+  private showing3D = false
+  private titleWidth = 0
   private bg = document.createElement('canvas')
   private lastSong = -1
   private menu = true
@@ -204,6 +209,45 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
     this.ctx = pixels(canvas)
+    const layer = document.createElement('canvas')
+    layer.id = 'rooftop'
+    layer.setAttribute('aria-hidden', 'true')
+    const gl = layer.getContext('webgl2', {
+      failIfMajorPerformanceCaveat: true,
+      alpha: false,
+      antialias: true,
+      powerPreference: 'low-power',
+    })
+    if (!gl) return
+    const debug = gl.getExtension('WEBGL_debug_renderer_info')
+    if (
+      debug &&
+      /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+        gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+      )
+    ) {
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      return
+    }
+    this.hardware = true
+    canvas.before(layer)
+    let closed = false
+    window.addEventListener('pagehide', (event) => {
+      if (event.persisted) return
+      closed = true
+      this.concert?.dispose()
+    })
+    import('./rooftop')
+      .then((module) => module.rooftop(layer, gl))
+      .then((concert) => {
+        if (closed) concert.dispose()
+        else this.concert = concert
+      })
+      .catch((error) => {
+        layer.remove()
+        gl.getExtension('WEBGL_lose_context')?.loseContext()
+        console.warn('Using the pixel stage', error)
+      })
   }
   hit(side: Side, t: number) {
     this.struck[side] = t
@@ -212,6 +256,27 @@ export class Stage {
     const canvas = this.canvas,
       { c, box, line, oval, star } = this.ctx
     const w = 2 * Math.ceil((108 * canvas.clientWidth) / Math.max(1, canvas.clientHeight))
+    if (!w) return
+    if (this.concert?.draw(t, beat, song, menu, reduced, live, this.struck)) {
+      if (!this.showing3D || this.menu !== menu || this.titleWidth !== w) {
+        canvas.classList.add('title-only')
+        this.showing3D = true
+        this.menu = menu
+        this.titleWidth = w
+        canvas.width = Math.max(w, 340)
+        canvas.height = Math.round((216 * canvas.width) / w)
+        if (menu) {
+          c.translate(0, Math.round((canvas.height - 216) * 0.18))
+          logo(canvas)
+        }
+      }
+      return
+    }
+    if (this.showing3D) {
+      canvas.classList.remove('title-only')
+      this.lastSong = -1
+      this.showing3D = false
+    }
     // Give the dancer room beside the straight camera lanes.
     const scale = menu ? 1 : live ? 3 : 2
     const speakerOffset = menu ? 109 : Math.round((w / 2) * (live ? 0.84 : 0.76))

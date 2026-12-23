@@ -16,3 +16,6 @@ art/previews/patchy-race.mp4
 art/previews/relay-title.png
 art/previews/tandem.png
 art/previews/title.png
+
+# Blender Python modules
+__pycache__/

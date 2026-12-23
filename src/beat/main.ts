@@ -126,19 +126,6 @@ function fail(reason: string) {
   dialog('準備できませんでした', reason, 'もう一度試す', () => start(autoplay, true))
 }
 
-// Software WebGL can deliver a valid result after the beat has expired.
-// Probe once per session before starting the camera detector.
-function hardwareTracking() {
-  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
-  if (!gl) return false
-  const info = gl.getExtension('WEBGL_debug_renderer_info')
-  const software =
-    info &&
-    /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-  gl.getExtension('WEBGL_lose_context')?.loseContext()
-  return !software
-}
-
 function calibrate(session: number) {
   phase = 'setup'
   dialog('左右の色枠に手を映そう', 'カメラを準備中…', '', home, 'preview')
@@ -184,7 +171,7 @@ function calibrate(session: number) {
     (reason) => {
       if (session === version) fail(reason)
     },
-    hardwareTracking(),
+    stage.hardware,
   )
 }
 async function start(demo: boolean, resume = false) {

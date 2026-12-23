@@ -39,6 +39,26 @@ async function loadModel(name) {
   return { node, nodes, meshes, accessors, triangles, bounds, bytes: file.length, material: (label) => materials[primitive(label).material].name }
 }
 
+test('the PAW BEAT stage has its own movable dancer, lights and stereo cabinets', async () => {
+  const kit = await loadModel('rooftop')
+  assert.ok(kit.bytes < 1000000 && kit.triangles <= 100000)
+  assert.equal(kit.material('Sky'), 'Twilight')
+  assert.equal(kit.material('Skyline'), 'Windows')
+  const children = name => kit.node(name).children.map(i => kit.nodes[i].name)
+  assert.ok(children('Dancer').includes('Bounce'))
+  for (const part of ['Head', 'Tail', 'ArmL', 'ArmR']) assert.ok(children('Bounce').includes(part))
+  for (const tag of ['L', 'R']) {
+    for (const part of ['Bass' + tag + '0', 'Bass' + tag + '1'])
+      assert.ok(children('Stack' + tag).includes(part))
+    assert.ok(children('Truss' + tag).includes('Spot' + tag))
+    assert.equal(kit.material('Beam' + tag), 'Beam')
+    assert.ok(kit.node('Chime' + tag))
+    const foot = 'Foot' + tag
+    assert.ok(Math.abs(kit.bounds(foot).min[1] + kit.node(foot).translation[1]) < .001)
+    assert.ok(Math.abs(kit.bounds('Cabinet' + tag).max[1] - 1.31) < .001)
+  }
+})
+
 test('the orbital kit covers the full gap between the harbour and the first tunnel', async () => {
   const kit = await loadModel('orbit')
   assert.ok(kit.bytes < 1000000 && kit.triangles <= 70000)
