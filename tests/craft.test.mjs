@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { handPose } from '../src/hands.ts'
 import { Cursors } from '../src/craft/input.ts'
-import { colorMatch, curveMatch, fileName, hueGap, pick, swept } from '../src/craft/rules.ts'
+import { colorMatch, curveMatch, fileName, hueGap, pick, struck, swept } from '../src/craft/rules.ts'
 
 const point = (x, y = 0.5, pinch = 1) => ({ x, y, tip: { x, y }, pinch })
 
@@ -69,6 +69,18 @@ test('a fast swipe cannot tunnel through a card', () => {
   assert.ok(swept({ x: 800, y: 450 }, { x: 800, y: 450 }, card))
   assert.ok(!swept({ x: 100, y: 450 }, { x: 600, y: 450 }, card))
   assert.ok(!swept({ x: 100, y: 100 }, { x: 1500, y: 100 }, card))
+})
+
+test('cards answer only to their hand, and two-hand cards need both together', () => {
+  const fresh = () => [-Infinity, -Infinity]
+  assert.equal(struck(0, 0, fresh(), 1), true)
+  assert.equal(struck(0, 1, fresh(), 1), false)
+  assert.equal(struck('any', 1, fresh(), 1), true)
+  const touched = fresh()
+  assert.equal(struck('both', 0, touched, 1), false)
+  assert.equal(struck('both', 0, touched, 1.1), false)
+  assert.equal(struck('both', 1, touched, 1.8), false)
+  assert.equal(struck('both', 0, touched, 2), true)
 })
 
 test('every missed request makes the file name worse', () => {

@@ -1,9 +1,10 @@
 import type { Point } from '../hands.ts'
-import { fileName, swept } from './rules'
+import { fileName, struck, swept, type Need } from './rules'
 import { blip, gauge, H, ink, launch, reduced, text, W, type Game } from './shell'
 
 const length = 60
 const accent = '#c94a00'
+const big = 12
 const goal = { x: W / 2, y: 500 }
 
 type Look = { scale: number; color: string; turn: number; stretch: number; shadow: number; outline: number; serif: boolean; sparkles: number }
@@ -22,8 +23,22 @@ const requests: { words: string; apply(look: Look): Partial<Look> }[] = [
   { words: 'なんか違う', apply: () => ({ color: '#0b9a72', turn: 0.08 }) },
 ]
 
+const redo = {
+  words: '全部作り直して',
+  apply: (l: Look) => ({ scale: Math.min(2.1, l.scale * 1.4), color: '#7a28d8', turn: -l.turn - 0.1, serif: !l.serif }),
+}
+const styles = {
+  0: { fill: '#d3eaff', edge: '#0987eb', badge: '左手' },
+  1: { fill: '#ffdde6', edge: '#d92b5a', badge: '右手' },
+  both: { fill: '#ffe08a', edge: '#a35b00', badge: '両手' },
+  any: { fill: '#8df0be', edge: '#08784b', badge: '' },
+}
+
 type Card = Point & {
   words: string
+  need: Need
+  touched: [number, number]
+  warned: boolean
   request?: (typeof requests)[number]
   w: number
   h: number
@@ -35,35 +50,49 @@ type Pop = Point & { words: string; color: string; age: number }
 
 let time = 0,
   next = 0,
+  nextBig = big,
   score = 0,
   combo = 0,
   maxCombo = 0,
   swats = 0,
   misses = 0,
-  approvals = 0
+  approvals = 0,
+  refused = 0
 let look = plain,
   history: Look[] = []
 let cards: Card[] = [],
   pops: Pop[] = [],
   before: (Point | null)[] = [null, null]
 
-function send(words: string, request?: Card['request']) {
+function send(words: string, need: Need, side: number, request?: Card['request']) {
   // From the sides and above only: hands hide the lower edge.
-  const angle = Math.PI * (0.93 + Math.random() * 1.14)
+  const lift = need === 'both' ? 0.5 : Math.random() * 0.45 - 0.07
+  const angle = Math.PI * (side ? 2 - lift : 1 + lift)
   const x = goal.x + Math.cos(angle) * 1000,
     y = Math.max(-60, goal.y + Math.sin(angle) * 620)
-  const travel = 4.4 - 2 * (time / length)
+  const travel = (3.6 - 1.9 * (time / length)) * (need === 'both' ? 1.4 : 1)
   cards.push({
     words,
+    need,
+    touched: [-Infinity, -Infinity],
+    warned: false,
     request,
     x,
     y,
     w: words.length * 38 + 70,
-    h: 88,
+    h: need === 'both' ? 130 : 88,
     vx: (goal.x - x) / travel,
     vy: (goal.y - y) / travel,
     hit: 0,
   })
+}
+
+function deal(side: 0 | 1) {
+  if (Math.random() < 0.15) return send('OKです！', 'any', side)
+  const request = requests[Math.floor(Math.random() * requests.length)]
+  // Late requests may start on the far side, so the hands have to cross.
+  const crossed = time > length / 2 && Math.random() < 0.25
+  send(request.words, side, crossed ? 1 - side : side, request)
 }
 
 const pop = (at: Point, words: string, color: string) => pops.push({ x: at.x, y: at.y, words, color, age: 0 })
@@ -74,34 +103,38 @@ function swat(card: Card, vx: number, vy: number) {
   card.vy = vy * 0.6
   if (!card.request) {
     combo = 0
-    pop(card, 'OKを払ってしまった…', '#d52952')
+    refused++
+    score = Math.max(0, score - 500)
+    pop(card, 'OKを払ってしまった… -500', '#d52952')
     blip(160, 0.3)
     return
   }
   swats++
   combo++
   maxCombo = Math.max(maxCombo, combo)
-  const points = 100 + Math.min(combo - 1, 20) * 10
+  const points = (card.need === 'both' ? 500 : 100) + Math.min(combo - 1, 20) * 10
   score += points
   pop(card, '+' + points, accent)
   blip(440 * 2 ** (Math.min(combo, 12) / 12), 0.1)
-  if (card.words !== 'やっぱり戻して' && Math.random() < 0.2 && time < length - 5) send('やっぱり戻して', card.request)
+  if (card.need !== 'both' && card.words !== 'やっぱり戻して' && Math.random() < 0.2 && time < length - 5)
+    send('やっぱり戻して', card.need, Number(card.need), card.request)
 }
 
 function arrive(card: Card) {
   if (!card.request) {
     approvals++
-    score += 500
+    score += 300
     look = history.pop() ?? look
-    pop({ x: goal.x, y: 300 }, 'OKいただきました +500', '#08784b')
+    pop({ x: goal.x, y: 300 }, 'OKいただきました +300', '#08784b')
     blip(1046, 0.4)
     return
   }
   misses++
   combo = 0
+  score = Math.max(0, score - 200)
   history.push(look)
   look = { ...look, ...card.request.apply(look) }
-  pop({ x: goal.x, y: 300 }, '修正を反映しました', '#d52952')
+  pop({ x: goal.x, y: 300 }, '修正を反映しました -200', '#d52952')
   blip(180, 0.3)
 }
 
@@ -143,21 +176,25 @@ function drawLogo(c: CanvasRenderingContext2D) {
 }
 
 const game: Game = {
-  id: 'revise',
+  // Scores from the one-handed version are not comparable.
+  id: 'revise-2',
   no: '05',
   title: '無限修正シューティング',
-  lead: '飛んでくる修正依頼を手で払って、ロゴを納品まで守りきろう。',
+  lead: '飛んでくる修正依頼を両手で払って、ロゴを納品まで守りきろう。',
   how: [
-    '白い修正依頼は、手をサッと振って払います。置いておくだけでは当たりません。',
-    '緑の「OKです！」は払わずに通すと+500点。直前の修正も1つ取り消せます。',
-    '通してしまった修正はロゴに反映されます。納期は60秒後です。',
+    '青は左手、ピンクは右手でサッと払います。逆の手や、置いただけの手では払えません。',
+    '黄色の「全部作り直して」は両手で同時に。後半は左右が入れ替わって飛んできます。',
+    '緑の「OKです！」は通すと+300点で、直前の修正も1つ取り消し。払うと-500点です。',
+    '修正を通すと-200点で、ロゴにも反映されます。納期は60秒後。マウスなら1つで両手分を払えます。',
   ],
   accent,
   anchor: 'palm',
   pinch: false,
+  twoHanded: true,
   start() {
-    time = score = combo = maxCombo = swats = misses = approvals = 0
+    time = score = combo = maxCombo = swats = misses = approvals = refused = 0
     next = 0.6
+    nextBig = big
     look = plain
     history = []
     cards = []
@@ -174,18 +211,21 @@ const game: Game = {
     }
     next -= dt
     if (next <= 0) {
-      next = 1.25 - 0.65 * (time / length)
-      if (Math.random() < 0.15) send('OKです！')
-      else {
-        const request = requests[Math.floor(Math.random() * requests.length)]
-        send(request.words, request)
-      }
+      next = 1.1 - 0.5 * (time / length)
+      const side = Math.random() < 0.5 ? 0 : 1
+      deal(side)
+      if (Math.random() < 0.2 + 0.3 * (time / length)) deal(side ? 0 : 1)
+    }
+    if (time > nextBig && nextBig < length) {
+      nextBig += big
+      send(redo.words, 'both', 0, redo)
     }
     for (const card of cards) {
       card.x += card.vx * dt
       card.y += card.vy * dt
       if (card.hit) card.hit += dt
     }
+    const grazed = new Set<Card>()
     hands.forEach((hand, i) => {
       const to = hand && { x: hand.x * W, y: hand.y * H }
       const from = before[i]
@@ -195,8 +235,17 @@ const game: Game = {
         vy = (to.y - from.y) / dt
       if (Math.hypot(vx, vy) < 650) return
       for (const card of [...cards])
-        if (!card.hit && swept(from, to, { x: card.x, y: card.y, w: card.w + 70, h: card.h + 70 })) swat(card, vx, vy)
+        if (!card.hit && swept(from, to, { x: card.x, y: card.y, w: card.w + 70, h: card.h + 70 })) {
+          if (struck(card.need, i ? 1 : 0, card.touched, time)) swat(card, vx, vy)
+          else grazed.add(card)
+        }
     })
+    // Judged after both hands, so the mouse never warns about its own other half.
+    for (const card of grazed)
+      if (!card.hit && !card.warned) {
+        card.warned = true
+        pop({ x: card.x, y: card.y - 40 }, styles[card.need].badge + 'で！', styles[card.need].edge)
+      }
     cards = cards.filter((card) => {
       if (card.hit) return card.hit < 0.6
       if (Math.hypot(card.x - goal.x, card.y - goal.y) > 70) return true
@@ -207,13 +256,16 @@ const game: Game = {
   result() {
     // Leave the delivered logo on screen for a moment before the score.
     if (time < length + 2.6) return null
+    // Swatting an approval is as bad as letting a request through.
+    const slips = misses + refused
     return {
       score,
-      rank: misses === 0 ? '鉄壁のディレクター' : misses <= 5 ? '頼れるデザイナー' : misses <= 14 ? '言いなりデザイナー' : '無限修正の住人',
+      rank: slips === 0 ? '鉄壁のディレクター' : slips <= 8 ? '頼れるデザイナー' : slips <= 25 ? '言いなりデザイナー' : '無限修正の住人',
       lines: [
         ['払った修正', swats + ' 件'],
         ['反映した修正', misses + ' 件'],
-        ['OK', approvals + ' 件'],
+        ['もらえたOK', approvals + ' 件'],
+        ['払ってしまったOK', refused + ' 件'],
         ['最大コンボ', String(maxCombo)],
         ['納品ファイル', fileName(misses)],
       ],
@@ -234,12 +286,18 @@ const game: Game = {
       if (card.hit && !reduced.matches) c.rotate(card.hit * 7 * Math.sign(card.vx || 1))
       c.beginPath()
       c.roundRect(-card.w / 2, -card.h / 2, card.w, card.h, 22)
-      c.fillStyle = card.request ? 'white' : '#8df0be'
+      const style = styles[card.need]
+      c.fillStyle = style.fill
       c.fill()
       c.lineWidth = 5
-      c.strokeStyle = card.request ? ink : '#08784b'
+      c.strokeStyle = style.edge
       c.stroke()
-      text(c, card.words, 0, 2, 38, card.request ? ink : '#064d31')
+      if (style.badge) {
+        c.fillStyle = style.edge
+        c.fillRect(-44, -card.h / 2 - 18, 88, 36)
+        text(c, style.badge, 0, -card.h / 2 + 1, 26, 'white')
+      }
+      text(c, card.words, 0, card.request ? 8 : 2, 38, card.request ? ink : '#064d31')
       c.restore()
     }
     for (const item of pops) {

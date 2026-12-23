@@ -14,6 +14,10 @@ export type Game = {
   accent: string
   anchor: 'palm' | 'tip'
   pinch: boolean
+  // Each hand has its own job. The mouse then stands in for both.
+  twoHanded?: boolean
+  // The game draws its own cursor.
+  ownCursor?: boolean
   option?: { label: string; note: string; set(on: boolean): void }
   start(): void
   step(dt: number, hands: Hands): void
@@ -213,12 +217,13 @@ export function launch(game: Game) {
           dot.classList.toggle('on', game.pinch && holds.includes(true) && points[i].pinch < releaseAt)
         })
         if (phase !== 'setup') return
-        el('status').textContent = !points.length
-          ? '手のひらをカメラに向けてください。'
+        const seen = points.length >= (game.twoHanded ? 2 : 1)
+        el('status').textContent = !seen
+          ? (game.twoHanded ? '両手' : '手') + 'のひらをカメラに向けてください。'
           : game.pinch
             ? '見えています！ 親指と人差し指をつまむとスタート。'
             : '見えています！ そのままキープ。'
-        if (!points.length) stable = 0
+        if (!seen) stable = 0
         else stable ||= capturedAt
         // Open, then pinch: a fist or a resting hand must not start the round.
         opened = opened.map((was, i) => was || holds[i] === false)
@@ -268,12 +273,12 @@ export function launch(game: Game) {
     c.save()
     game.draw(c, hands)
     c.restore()
-    if (phase !== 'playing') return
+    if (phase !== 'playing' || game.ownCursor) return
     hands.forEach((hand, i) => {
-      if (!hand) return
+      if (!hand || (i && !withCamera)) return
       c.beginPath()
       c.arc(hand.x * W, hand.y * H, hand.held ? 15 : 26, 0, Math.PI * 2)
-      c.fillStyle = hand.held ? (i ? '#ff567d' : '#0987eb') : '#ffffff55'
+      c.fillStyle = hand.held || (withCamera && game.twoHanded) ? (i ? '#ff567d' : '#0987eb') : '#ffffff55'
       c.fill()
       c.lineWidth = 9
       c.strokeStyle = ink
@@ -290,7 +295,7 @@ export function launch(game: Game) {
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     void camera?.sample(now)
-    const hands: Hands = withCamera ? cursors.at(now, dt) : [{ ...pointer }, null]
+    const hands: Hands = withCamera ? cursors.at(now, dt) : [{ ...pointer }, game.twoHanded ? { ...pointer } : null]
     hands.forEach((hand, i) => {
       if (!hand) return
       armed[i] ||= !hand.held

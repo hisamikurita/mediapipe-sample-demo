@@ -65,6 +65,14 @@ export function swept(from: Point, to: Point, box: Point & { w: number; h: numbe
   return start <= end
 }
 
+export type Need = 0 | 1 | 'both' | 'any'
+
+// Records the touch. A two-hand card falls only when both hands land within half a second.
+export function struck(need: Need, hand: 0 | 1, touched: [number, number], now: number) {
+  touched[hand] = now
+  return need === 'both' ? now - touched[1 - hand] <= 0.5 : need === 'any' || need === hand
+}
+
 export function fileName(misses: number) {
   const steps = ['logo_final', '_v2', '_修正', '_最終', '_本当に最終']
   const extra = misses - steps.length + 1
