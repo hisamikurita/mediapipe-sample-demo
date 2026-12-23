@@ -1,6 +1,6 @@
 # Hand Arcade
 
-[デモ一覧](https://hisamikurita.github.io/mediapipe-sample-demo/)　・　[01 FEST SHIFT](https://hisamikurita.github.io/mediapipe-sample-demo/01/)　・　[02 PAW BEAT](https://hisamikurita.github.io/mediapipe-sample-demo/02/)
+[デモ一覧](https://hisamikurita.github.io/mediapipe-sample-demo/)　・　[01 FEST SHIFT](https://hisamikurita.github.io/mediapipe-sample-demo/01/)　・　[02 PAW BEAT](https://hisamikurita.github.io/mediapipe-sample-demo/02/)　・　[03 ベジェ職人](https://hisamikurita.github.io/mediapipe-sample-demo/03/)　・　[04 目分量カラーピッカー](https://hisamikurita.github.io/mediapipe-sample-demo/04/)　・　[05 無限修正シューティング](https://hisamikurita.github.io/mediapipe-sample-demo/05/)
 
 PCのWebカメラとMediaPipeを使い、手の動きで遊ぶゲーム集です。映像と手の位置はブラウザ内で処理し、保存・外部送信しません。
 
@@ -71,6 +71,18 @@ CPUも車種によって性能が変わります。同じ車種でも発進の�
 
 タイトル画面でマシンをクリックすると、車種ごとの空ぶかしが聞こえます。走行中は加速、シフトアップ、ブーストに合わせてエンジン音が変わります。右上のスピーカーボタンで消音できます。WebGL 2の3D表示では、車体の振動やマフラーの排気に加え、走行風や衝突でしなるしっぽとハートの動きも楽しめます。
 
+## 03〜05 デザイナーの腕試し（試作）
+
+3本とも「マウスでスタート」を選べば、カメラなしでも遊べます。ベストスコアはブラウザに残ります。
+
+| デモ | 遊び方 | 終了条件 |
+| --- | --- | --- |
+| [03 ベジェ職人](03/index.html) | 親指と人差し指でハンドルをつまみ、曲線をお手本に重ねる。両手で2つ同時に動かせる | 全5問、1問20秒。一致度95%を0.6秒保つとクリア |
+| [04 目分量カラーピッカー](04/index.html) | 手の左右で色相、上下で明るさを合わせ、つまんで決定。色の見分けに頼らない方向ヒントもある | 全5問、1問12秒 |
+| [05 無限修正シューティング](05/index.html) | 飛んでくる修正依頼を手で払う。緑の「OKです！」は通す。通した修正はロゴに反映される | 60秒 |
+
+画面とカメラの処理は [src/craft/shell.ts](src/craft/shell.ts)、手の追跡は [src/craft/input.ts](src/craft/input.ts)、採点と当たり判定は [src/craft/rules.ts](src/craft/rules.ts) にあります。つまみの感度は `input.ts` の `pinchAt`（つまむ）と `releaseAt`（離す）で調整します。
+
 ## 起動
 
 Node.js 22.13 以降の 22 系、または Node.js 24 系を推奨します。
@@ -88,8 +100,8 @@ npm run dev
 
 ### 次のデモの追加
 
-1. `03/index.html` のように、リポジトリ直下に2桁の番号でディレクトリを作ります。[Viteの設定](vite.config.js) が各ページを自動で検出します。
-2. [トップページ](index.html) に `./03/` へのリンクを追加します。デモから一覧へは `../`、実行時に `public/` の素材を読み込む場合は `../ファイル名` を使います。
+1. `06/index.html` のように、リポジトリ直下に2桁の番号でディレクトリを作ります。[Viteの設定](vite.config.js) が各ページを自動で検出します。
+2. [トップページ](index.html) に `./06/` へのリンクを追加します。デモから一覧へは `../`、実行時に `public/` の素材を読み込む場合は `../ファイル名` を使います。
 3. `npm test` と `npm run build` で確認し、`main` に反映します。既存のデモと同じワークフローで公開されます。
 
 ### 01の共有用画像
@@ -128,6 +140,7 @@ link.click()
 - `npm test` で手の向き、無効な入力、車重と加速の違い、コーナー加速、スリップストリーム、落下復帰、高速での追突、側面接触、壁際の多重衝突、完走と順位の判定をテストします。しっぽの長さと揺れの減衰、エンジン回転の変化、マップの分岐、先頭表示、各車種の当たり判定やGLBの構造、加速帯の位置、カーブの角度や接続、観客席やテント、観覧車と車線の間隔、旗や照明の配置、ピクトグラムの向きも検査します。
 - ステージのテストでは波の影響、ゲートの通過と失敗、障害物への衝突、ハートの回収と受け渡しを検査します。車種の連続切り替えと自動画質調整も対象です。
 - 02では3曲の譜面と音源、両手の位置とレーンの対応、同時ノーツ、長いノーツ、認識の遅れ、コンボとスコアを検査します。
+- 03〜05では、つまみの判定、交差した手の追跡、曲線と色の採点、速く払ったときの当たり判定を検査します。
 - `npm run build` で型検査し、配信用ファイルを `dist/` に生成します。
 - `npm run preview` でビルド結果を確認できます。公開時は `dist/` をまとめて静的ホスティングに配置します。
 

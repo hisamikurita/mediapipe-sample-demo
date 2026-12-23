@@ -74,10 +74,11 @@ header p {
 }
 nav {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(6, 1fr);
   gap: clamp(20px, 2.6vw, 42px);
 }
 a {
+  grid-column: span 3;
   --accent: #086dcc;
   color: inherit;
   text-decoration: none;
@@ -89,6 +90,25 @@ a {
 }
 a + a {
   --accent: #8b37ca;
+}
+a:nth-child(3) {
+  --accent: #175dea;
+}
+a:nth-child(4) {
+  --accent: #c92a5e;
+}
+a:nth-child(5) {
+  --accent: #c94a00;
+}
+@media (min-width: 801px) and (orientation: landscape) {
+  a:nth-child(n + 3) {
+    grid-column: span 2;
+  }
+  a:nth-child(n + 3) > div {
+    padding: 0.9em 1em;
+    gap: 0.7em;
+    font-size: clamp(10px, 0.98vw, 14px);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   a {
@@ -160,6 +180,9 @@ footer svg {
   nav {
     grid-template-columns: 1fr;
     gap: 30px;
+  }
+  a {
+    grid-column: auto;
   }
   a > div {
     padding: 1em;
