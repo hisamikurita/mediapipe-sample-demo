@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { Object3D, PropertyBinding, Vector3 } from 'three'
+import { bindDancer } from '../src/beat/dancer.ts'
 import { SurfRig, posePaw } from '../src/three/surf.ts'
 import { surfBalance } from '../src/motion.ts'
 import { boosts, center, finish } from '../src/race.ts'
@@ -56,6 +57,37 @@ test('the PAW BEAT stage has its own movable dancer, lights and stereo cabinets'
     const foot = 'Foot' + tag
     assert.ok(Math.abs(kit.bounds(foot).min[1] + kit.node(foot).translation[1]) < .001)
     assert.ok(Math.abs(kit.bounds('Cabinet' + tag).max[1] - 1.31) < .001)
+  }
+})
+
+test('Patchy turns in 3D, plants a foot on each step and raises the matching paw', async () => {
+  const kit = await loadModel('rooftop')
+  const objects = kit.nodes.map(node => {
+    const part = new Object3D()
+    part.name = node.name
+    if (node.translation) part.position.fromArray(node.translation)
+    if (node.rotation) part.quaternion.fromArray(node.rotation)
+    return part
+  })
+  for (const [i, node] of kit.nodes.entries())
+    for (const child of node.children ?? []) objects[i].add(objects[child])
+  const part = name => objects.find(o => o.name === name)
+  const { pose, root } = bindDancer(part)
+  const paw = tag => part('Paw' + tag).localToWorld(new Vector3(tag === 'L' ? -.169 : .169, -.13, .35))
+  pose(0, 0, 0, 0)
+  const idle = paw('L')
+  pose(0, 0, 1, 0)
+  assert.ok(paw('L').y > idle.y && paw('R').y === idle.y)
+  pose(0, 0, 0, 1)
+  assert.ok(paw('R').y > idle.y && paw('L').y === idle.y)
+  pose(0, 0, 0, 0, .5)
+  assert.ok(root.getWorldDirection(new Vector3()).z < -.99)
+  pose(0, 0, 0, 0, 1)
+  assert.ok(paw('L').distanceTo(idle) < .0001)
+  for (let i = 0; i <= 48; i++) {
+    pose(i / 12, 0, 0, 0)
+    const floor = Math.min(...['FootL', 'FootR'].map(foot => part(foot).position.y + kit.bounds(foot).min[1]))
+    assert.ok(Math.abs(floor) < .001)
   }
 })
 

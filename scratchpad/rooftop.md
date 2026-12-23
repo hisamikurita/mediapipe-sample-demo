@@ -17,7 +17,13 @@
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python art/audit.py -- rooftop
 ```
 
-[rooftop.ts](../src/beat/rooftop.ts) は頭、肩、足、しっぽと左右の振動板を動かす。[lighting.ts](../src/beat/lighting.ts) は空、街の窓、床に反射する色、光線を描く。左右のヒット時は対応する手を上げてスピーカーを光らせる。手の認識と譜面の更新はゲームのフレームごとに行い、屋上の描画は約 30 fps に抑える。WebGL 2 が使えない場合とソフトウェア描画の環境では、従来のドット絵のステージを使う。
+[rooftop.ts](../src/beat/rooftop.ts) は頭、肩、足、しっぽと左右の振動板を動かす。[lighting.ts](../src/beat/lighting.ts) は空、街の窓、床に反射する色、光線を描く。左右のヒット時は対応する手を上げてスピーカーを光らせる。手の認識と譜面の更新はゲームのフレームごとに行い、屋上の描画は約 30 fps に抑える。WebGL 2 が使えない場合とソフトウェア描画の環境では、従来のドット絵の背景と、同じ 3D モデルから書き出したダンスを組み合わせる。
+
+## ぱっちーのダンス
+
+[関節の動き](../src/beat/dancer.ts) は選曲、プレイ、軽量表示の書き出しで共有する。頭と肩を回し、軸足を残してステップを踏む。通常表示では曲を切り替えるとステージの上で一回転し、プレイ中はヒットした側の手を上げる。動きを減らす設定では正面のポーズで止める。
+
+軽量表示用に [書き出し用モジュール](../art/beat-render.mjs) で 4 拍分を 24 コマ撮影する。開発サーバーの `/02/` で `await (await import('/art/beat-render.mjs')).renderDancer()` を実行すると、透過 PNG のデータ URL が返る。出力した pose と dance を WebP に変換し、[読み込み中のポーズ](../public/patchy-pose.webp) と [6 列 × 4 行のダンス](../public/patchy-dance.webp) に使う。1 コマは 384 × 384 px。ハートが端で切れないように撮影位置を寄せ、各コマの四辺に 2 px 以上の透明な余白があることを検査する。
 
 ## 検証
 

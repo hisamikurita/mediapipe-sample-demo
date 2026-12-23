@@ -3,7 +3,6 @@
 import type { Side } from './music.ts'
 
 const ink = '#19143f',
-  blue = '#2160ee',
   white = '#fff9e5',
   yellow = '#ffdd46'
 export const handColors = ['#43ebff', '#ff5597']
@@ -199,6 +198,8 @@ export class Stage {
   private concert?: Awaited<ReturnType<typeof import('./rooftop').rooftop>>
   private showing3D = false
   private titleWidth = 0
+  private pose = new Image()
+  private dance = new Image()
   private bg = document.createElement('canvas')
   private lastSong = -1
   private menu = true
@@ -207,6 +208,7 @@ export class Stage {
   private struck = [-10, -10]
 
   constructor(canvas: HTMLCanvasElement) {
+    this.pose.src = '../patchy-pose.webp'
     this.canvas = canvas
     this.ctx = pixels(canvas)
     const layer = document.createElement('canvas')
@@ -278,7 +280,7 @@ export class Stage {
       this.showing3D = false
     }
     // Give the dancer room beside the straight camera lanes.
-    const scale = menu ? 1 : live ? 3 : 2
+    const scale = 3
     const speakerOffset = menu ? 109 : Math.round((w / 2) * (live ? 0.84 : 0.76))
     if (canvas.width !== w * scale || song !== this.lastSong || this.menu !== menu) {
       this.bg.width = w
@@ -289,6 +291,7 @@ export class Stage {
       c.imageSmoothingEnabled = false
       this.menu = menu
       skyline(this.bg, song, menu, speakerOffset)
+      if (menu) logo(this.bg)
       this.lastSong = song
     }
     const mid = w / 2
@@ -336,99 +339,32 @@ export class Stage {
         }
       }
     }
-    if (menu) logo(canvas)
-    c.save()
-    const sway = reduced ? 0 : Math.sin(beat * Math.PI)
-    if (menu) c.translate(mid + Math.round(sway * 3), 0)
-    else {
-      const size = Math.min(1 / scale, w / (live ? 990 : 650))
-      c.translate(mid - speakerOffset, Math.round(123 - 205 * size))
-      c.scale(size, size)
-    }
-    const ax = 68,
-      ay = 145 + Math.round(reduced ? 0 : 3 * Math.sin(beat * 1.5))
-    line(24, 177, 53, 181, 2, ink)
-    line(53, 181, 65, 172, 2, ink)
-    line(65, 172, ax, ay, 2, ink)
-    for (const [pad, col] of [
-      [2, ink],
-      [0, '#ff4e74'],
-    ] as const) {
-      for (const s of sides) oval(ax + s * 5, ay - 5, 6 + pad, 6 + pad, col)
-      line(ax - 7, ay - 2, ax, ay + 6, 5 + pad * 2, col)
-      line(ax + 7, ay - 2, ax, ay + 6, 5 + pad * 2, col)
-    }
-    box(ax - 4, ay - 4, 9, 7, '#ff4e74')
-    box(ax - 7, ay - 9, 4, 2, white)
-    // Shifting weight from foot to foot.
-    oval(0, 205, 53, 6, '#0f0b2cbb')
-    for (const s of sides) {
-      const lift = Math.round(Math.max(0, s * sway) * 7)
-      const x = s * (17 + lift)
-      line(s * 13, 178, x, 197 - lift, 23, ink)
-      line(s * 13, 178, x, 197 - lift, 17, blue)
-      oval(x, 198 - lift, 17, 8, ink)
-      oval(x, 197 - lift, 14, 6, blue)
-      box(x - 9, 194 - lift, 13, 2, '#73abff')
-    }
-    oval(0, 164, 29, 30, ink)
-    oval(0, 164, 26, 28, blue)
-    oval(0, 166, 17, 20, '#397cff')
-    // Headband, floppy ears, blue hood and double muzzle.
-    c.save()
-    c.translate(Math.round(sway * 3), 111 + bob)
-    oval(0, -3, 45, 42, ink)
-    oval(0, -3, 42, 39, '#8970df')
-    oval(0, -1, 41, 38, ink)
-    oval(0, 3, 46, 38, ink)
-    oval(0, 3, 43, 36, blue)
-    oval(0, -1, 42, 31, '#438aff')
-    oval(-24, -19, 10, 8, '#3533be')
-    oval(0, 11, 29, 24, '#d3d6ff')
-    oval(0, 9, 29, 23, white)
-    for (const [i, s] of sides.entries()) {
-      line(s * 33, -24, s * 48, 0, 22, ink)
-      oval(s * 34, -23, 10, 9, ink)
-      oval(s * 47, -3, 12, 11, ink)
-      line(s * 34, -26, s * 45, -10, 6, '#3a3560')
-      oval(s * 46, 5, 10, 14, ink)
-      oval(s * 47, 5, 8, 12, '#8562cb')
-      oval(s * 48, 6, 6, 9, handColors[i])
-      box(s * 48 - 2, 2, 4, 7, ink)
-      if (!reduced && t % 4.85 > 4.68) box(s * 12 - 4, 0, 8, 2, ink)
-      else {
-        oval(s * 12, 0, 3, 4, ink)
-        box(s * 12 - 1, -3, 2, 2, white)
-      }
-      box(s * 19 - 4, 8, 7, 3, '#ffb0a0')
-    }
-    oval(0, 17, 5, 5, ink)
-    oval(0, 19, 4, 4, '#ff5e62')
-    for (const s of sides) {
-      oval(5 * s, 11, 7, 6, '#dfdfef')
-      oval(5 * s, 10, 7, 6, '#ffffff')
-    }
-    oval(0, 6, 6, 4, ink)
-    box(-2, 3, 4, 2, '#686085')
-    c.restore()
-    for (const [i, s] of sides.entries()) {
-      const lift = reduced ? 0 : Math.round(6 * sway * s + 12 * Math.max(0, 1 - (t - this.struck[i]) * 3))
-      const glow = handColors[i]
-      const x = s * (35 + Math.round(lift * 0.35)),
-        y = 155 - lift
-      oval(s * 23, 164, 13, 11, ink)
-      oval(s * 22, 162, 12, 10, blue)
-      oval(s * 20, 158, 6, 3, '#569dff')
-      // Open paws, outlined so the shape stays clear against the city.
-      oval(x, y, 17, 16, ink)
-      oval(x, y - 1, 14, 13, glow)
-      oval(x, y, 12, 11, ink)
-      oval(x, y + 3, 7, 4, glow)
-      oval(x, y + 1, 5, 3, glow)
-      for (let j = -1; j <= 1; j++) oval(x + j * 6, y - 6 + Math.abs(j) * 2, 2, 2, glow)
-      if (lift > 3) star(x + s * 20, y - 11, 4, white)
-      if (lift > 1) star(x + s * 15, y + 13, 2, yellow)
-    }
-    c.restore()
+    // For devices without hardware WebGL use frames photographed from the
+    // very same GLB. Only load the full sequence on the compatibility path.
+    if (!reduced && !this.dance.src && (!this.hardware || this.concert || t > 2))
+      this.dance.src = '../patchy-dance.webp'
+    const animated = !reduced && this.dance.complete && this.dance.naturalWidth > 0
+    const image = animated ? this.dance : this.pose
+    if (!image.complete || !image.naturalWidth) return
+    const frame = animated ? Math.floor((((beat % 4) + 4) % 4) * 6) : 0
+    const cell = animated ? image.naturalWidth / 6 : image.naturalWidth
+    const size = menu ? 187 : Math.min(live ? 72 : 96, w * (live ? 0.203 : 0.264))
+    const x = menu ? mid : mid - speakerOffset
+    const floor = menu ? 204 : 123
+    const jump = reduced || menu ? 0 : Math.max(0, 1 - (t - Math.max(...this.struck)) * 5)
+    oval(x, floor, Math.round(size * 0.185), Math.round(size * 0.021), '#0f0b2c96')
+    c.imageSmoothingEnabled = true
+    c.drawImage(
+      image,
+      (frame % 6) * cell,
+      Math.floor(frame / 6) * cell,
+      cell,
+      cell,
+      x - 0.44 * size,
+      floor - (0.88 + 0.034 * jump) * size,
+      size,
+      size,
+    )
+    c.imageSmoothingEnabled = false
   }
 }

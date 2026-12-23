@@ -34,6 +34,7 @@ let phase: 'menu' | 'loading' | 'setup' | 'playing' | 'paused' | 'finished' = 'm
 let version = 0,
   offset = 0,
   lastBoth = 0,
+  menuBeat = 0,
   lastDraw = 0
 const two = (n: number) => String(n).padStart(2, '0')
 const record = () => 'paw-beat-v3-' + song.id
@@ -244,8 +245,10 @@ function frame(now: number) {
   const t = now / 1000
   if (phase !== 'playing') {
     if (!el('game').hidden || now - lastDraw < 32) return
+    // Continue the current dance step when a different tempo is selected.
+    menuBeat += (now - lastDraw) / (1000 * step)
     lastDraw = now
-    stage.draw(t, t / step, index, true, reduced.matches)
+    stage.draw(t, menuBeat, index, true, reduced.matches)
     return
   }
   const time = music.time()

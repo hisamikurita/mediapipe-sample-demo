@@ -4,9 +4,14 @@ import * as T from 'three'
 // the way to the default framebuffer. No offscreen bloom or shadow passes.
 const vertexShader = `
 varying vec3 world, local, N, paint;
+uniform float blink;
 void main() {
-  world = (modelMatrix * vec4(position,1.)).xyz;
   local = position;
+#ifdef EYES
+  // Eye centres are 136 mm from the nose. Move their catchlights with them.
+  if(abs(local.x)>.08) local.y=mix(local.y,.044,.915*blink);
+#endif
+  world = (modelMatrix * vec4(local,1.)).xyz;
   N = normalize(mat3(modelMatrix)*normal);
   paint = pow(color.rgb,vec3(.455));
   gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
@@ -14,7 +19,7 @@ void main() {
 const common = `
 varying vec3 world, local, N, paint;
 uniform vec3 zenith, horizon, haze, sun;
-uniform float time, kick, beat, stackX, solo;
+uniform float time, kick, beat, stackX, solo, jump;
 uniform vec2 hit;
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * vec3(.1031,.11369,.13787));
@@ -100,7 +105,7 @@ const deck = `
     col-=vec3(.015)*sin(120.*d);
     vec2 toe=vec2(abs(p.x)-.163,p.y-.05);
     col*=1.-.62*solo*exp(-dot(p*vec2(1.94,3.3),p*vec2(1.94,3.3)));
-    col*=1.-.74*solo*exp(-dot(toe,toe)*42.);
+    col*=1.-.74*solo*(1.-.67*jump)*exp(-dot(toe,toe)*42.);
   } else {
     col*=.93-.65*exp(-pow(max(0.,d-.73)*5.,2.));
     col+=vec3(.67,.07,.31)*exp(-abs(d-.975)*9.);
@@ -125,9 +130,18 @@ const surfaces = `
   col+=.29*accent(n.x)*pow(abs(n.x),5.)+.22*smoothstep(.4,.65,n.y);
 #endif
 #ifdef FUR
-  col+=.031*(hash(gl_FragCoord.xy)-.5);
+  col+=.034*(hash(floor(local.xy*535.)+floor(local.z*480.))-.5);
   col*=.78+.22*smoothstep(-.28,.18,local.y);
   col*=.66+.34*smoothstep(0.,.15,world.y);
+  col+=.13*vec3(.58,.83,1.)*pow(max(0.,dot(n,normalize(vec3(-.44,.85,-.56)))),3.);
+#endif
+#ifdef JACKET
+  // Occlusion from the overhanging head, in torso coordinates.
+  col*=1.-.43*smoothstep(.015,.198,local.y);
+#endif
+#ifdef CHEEKS
+  vec3 muzzle = vec3(abs(local.x)-.065,local.y+.092,local.z+.413);
+  col*=1.-.34*exp(-dot(muzzle,muzzle)*66.);
 #endif
 `
 
@@ -155,6 +169,8 @@ export function lights() {
     beat: { value: 0 },
     time: { value: 0 },
     kick: { value: 0 },
+    blink: { value: 0 },
+    jump: { value: 0 },
     hit: { value: new T.Vector2() },
     stackX: { value: 0 },
     solo: { value: 1 },
@@ -185,19 +201,23 @@ export function lights() {
   }
   function paint(mesh: T.Mesh<T.BufferGeometry, T.Material>) {
     const name = mesh.material.name
-    if (!materials.has(name)) {
+    const key = ['Jacket', 'Patchy_coat'].includes(mesh.name) ? mesh.name : name
+    if (!materials.has(key)) {
       const beam = name === 'Beam'
       const metal = name === 'Alloy' || name === 'Paint'
       const gloss = name === 'Onyx' || name === 'Balloon lacquer'
       const soft = name === 'Plush' || name === 'Velvet'
       const code = shaders[name] ?? surfaces
       materials.set(
-        name,
+        key,
         new T.ShaderMaterial({
           name,
           uniforms,
           vertexShader,
           defines: {
+            EYES: name === 'Onyx' || name === 'Decals',
+            CHEEKS: key === 'Patchy_coat',
+            JACKET: key === 'Jacket',
             WINDOWS: name === 'Windows',
             DISTANT: name === 'Distant',
             METAL: metal,
@@ -214,7 +234,7 @@ export function lights() {
       )
     }
     mesh.material.dispose()
-    mesh.material = materials.get(name)!
+    mesh.material = materials.get(key)!
   }
   return { uniforms, select, paint }
 }
