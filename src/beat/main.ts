@@ -36,7 +36,7 @@ let version = 0,
   lastBoth = 0,
   lastDraw = 0
 const two = (n: number) => String(n).padStart(2, '0')
-const record = () => 'paw-beat-v2-' + song.id
+const record = () => 'paw-beat-v3-' + song.id
 function best() {
   try {
     return Number(localStorage.getItem(record())) || 0
@@ -141,7 +141,7 @@ function hardwareTracking() {
 
 function calibrate(session: number) {
   phase = 'setup'
-  dialog('左右に手を映そう', 'カメラを準備中…', '', home, 'preview')
+  dialog('左右の色枠に手を映そう', 'カメラを準備中…', '', home, 'preview')
   const hands = document.querySelectorAll<HTMLElement>('.hand')
   hands.forEach((hand, i) => {
     hand.classList.remove('on')
@@ -158,9 +158,10 @@ function calibrate(session: number) {
       const both = paws.sample(points, capturedAt)
       if (points.length === 2) lastBoth = capturedAt
       if (phase !== 'setup') return
+      const positions = paws.at(capturedAt)
       for (const [i, hand] of hands.entries()) {
         const point = points.length === 1 ? (Number(points[0].x >= 0.5) === i ? points[0] : null) : points[i]
-        hand.classList.toggle('on', !!point)
+        hand.classList.toggle('on', selected(positions[i]) !== -1)
         if (!point) {
           hand.style.left = i ? '75%' : '25%'
           hand.style.top = '50%'
@@ -176,7 +177,7 @@ function calibrate(session: number) {
         'status',
         both
           ? 'そのままキープ！ 開始後は手を左右に動かしてキャッチ。'
-          : '画面の左右に、手のひらを1つずつ映してください。',
+          : '顔は中央に、手のひらは水色とピンクの枠に合わせてください。',
       )
       if (stable && capturedAt - stable >= 1250) play()
     },

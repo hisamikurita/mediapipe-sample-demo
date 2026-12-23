@@ -11,7 +11,7 @@ const pair = (l, r, age = 0) => [
 ]
 const quiet = () => {}
 
-test('songs use all six lanes, chords and connected holds, increasing the density with difficulty', async () => {
+test('fast charts use only the two side lanes per hand, including chords and holds', async () => {
   let count = 100
   for (const song of songs) {
     const file = await readFile(new URL('../public/' + song.id + '.mp3', import.meta.url))
@@ -22,14 +22,15 @@ test('songs use all six lanes, chords and connected holds, increasing the densit
     count = starts.length
     for (const side of [0, 1]) {
       const row = notes.filter((n) => n.side === side)
-      assert.deepEqual(new Set(row.map((n) => n.lane)), new Set([0, 1, 2]))
+      assert.deepEqual(new Set(row.map((n) => n.lane)), new Set([1, 2]))
       assert.ok(row.some((n) => n.sustain))
       assert.ok(row.at(-1).double)
       assert.ok(row.at(-1).time < length(song) - 1)
       for (let i = 1; i < row.length; i++) {
         const dt = row[i].time - row[i - 1].time
-        assert.ok(dt > 0.2)
-        if (dt < 0.63) assert.ok(Math.abs(row[i - 1].lane - row[i].lane) <= 1)
+        const ticks = (dt * song.bpm) / 30
+        assert.ok(ticks >= 1 - 1e-6)
+        if (row[i - 1].lane !== row[i].lane) assert.ok(ticks >= 2 - 1e-6)
         if (row[i].sustain) {
           assert.equal(row[i - 1].lane, row[i].lane)
           assert.ok(Math.abs(dt - 30 / song.bpm) < 1e-6)
@@ -86,7 +87,7 @@ test('each part of a long note requires the corresponding hand to stay in the la
   const hold = run.notes.find((n) => n.sustain)
   for (let t = 0; t < hold.time + 0.27; t += 0.02) {
     const controls = run.demo(t)
-    if (t >= hold.time - 0.1) controls[hold.side].x = (hold.lane + 1) % 3
+    if (t >= hold.time - 0.1) controls[hold.side].x = 3 - hold.lane
     run.advance(t, controls, false, quiet)
   }
   assert.equal(hold.grade, 'miss')
@@ -120,13 +121,14 @@ test('mirrored palm, visible cursor and active lane use one transform, with no s
         const x = width / 2 + (i ? 1 : -1) * (p.x + 0.5) * view.unit
         assert.ok(Math.abs(x - (view.left + original * view.width)) < 1e-6)
         assert.ok(Math.abs(p.y - (i ? 1 - y : y)) < 1e-6)
-        assert.equal(selected(p), Math.floor(Math.abs(original - 0.5) * 6))
+        const column = Math.floor(Math.abs(original - 0.5) * 6)
+        assert.equal(selected(p), column === 0 ? -1 : column)
       }
     }
   }
 })
 
-test('the live field needs one palm in each half to start and never scores a hand on the wrong side', () => {
+test('the camera starts with both palms in the side lanes and ignores the opposite half', () => {
   const paws = new Paws()
   assert.equal(
     paws.sample(
@@ -150,11 +152,62 @@ test('the live field needs one palm in each half to start and never scores a han
     true,
   )
   assert.deepEqual(paws.at(120).map(selected), [1, 1])
-  paws.sample([{ x: 0.57, y: 0.25 }], 140)
-  assert.deepEqual(paws.at(170).map(selected), [-1, 0])
-  paws.sample([{ x: 0.48, y: 0.9 }], 220)
-  assert.deepEqual(paws.at(260).map(selected), [0, -1])
+  paws.sample([{ x: 0.91, y: 0.25 }], 140)
+  assert.deepEqual(paws.at(170).map(selected), [-1, 2])
+  paws.sample([{ x: 0.25, y: 0.9 }], 220)
+  assert.deepEqual(paws.at(260).map(selected), [1, -1])
   assert.deepEqual(paws.at(500).map(selected), [-1, -1])
+})
+
+test('palms in the middle third cannot start, select a lane or score on any track', () => {
+  const paws = new Paws()
+  assert.equal(
+    paws.sample(
+      [
+        { x: 0.34, y: 0.42 },
+        { x: 0.66, y: 0.5 },
+      ],
+      0,
+    ),
+    false,
+  )
+  const hands = paws.at(20)
+  assert.deepEqual(hands.map(selected), [-1, -1])
+  assert.equal(
+    paws.sample(
+      [
+        { x: 1 / 3, y: 0.7 },
+        { x: 2 / 3, y: 0.6 },
+      ],
+      50,
+    ),
+    true,
+  )
+  assert.deepEqual(paws.at(60).map(selected), [1, 1])
+  for (const song of songs) {
+    const run = new Run(song)
+    for (let t = 0; t < length(song); t += 1 / 30) {
+      run.advance(t, hands, false, quiet)
+      assert.ok(run.demo(t).every((p) => p.x >= 1 && p.x <= 2))
+    }
+    assert.equal(run.score, 0)
+    assert.equal(run.hits.miss, run.notes.length)
+  }
+})
+
+test('the first pair alternates hands in time with the faster audio', () => {
+  assert.deepEqual(
+    songs.map((s) => s.bpm),
+    [136, 156, 180],
+  )
+  for (const song of songs) {
+    const notes = chart(song)
+    assert.deepEqual(
+      notes.slice(0, 2).map((n) => n.side),
+      [0, 1],
+    )
+    assert.equal(notes[1].time, (song.level === 'EASY' ? 60 : 30) / song.bpm)
+  }
 })
 
 test('a missing palm immediately disappears and cannot hit from its old position', () => {

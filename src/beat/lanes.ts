@@ -1,5 +1,5 @@
 import { handColors } from './stage'
-import type { Note } from './music.ts'
+import { playableLanes, type Note } from './music.ts'
 import { field, selected, type Grade, type Run, type Pair } from './play.ts'
 
 const ink = '#100c30'
@@ -72,7 +72,11 @@ export class Lanes {
     const pulse = reduced ? 0 : Math.exp(-(beat - Math.floor(beat)) * 6)
     // Keep a camera lane directly under the palm at every height.
     const pitch = (y: number) => (view ? unit : unit * (1 + (0.565 * (y - line)) / (line - top)))
-    const x = (lane: number, y: number) => mid + lane * pitch(y)
+    // Perspective may narrow the demo lanes, but never the opening between them.
+    const x = (lane: number, y: number) => {
+      const edge = Math.max(-1, Math.min(1, lane))
+      return mid + edge * unit + (lane - edge) * pitch(y)
+    }
     // All columns, ticks, sustain tails and notes share this projection.
     const fall = (beatsAway: number) => {
       const p = 1 - beatsAway / 4.75
@@ -107,7 +111,8 @@ export class Lanes {
     c.fillStyle = fade(0, h, '#170b3900', '#1e12401a', '#150a36a8')
     c.fillRect(0, 0, w, h)
     const railTop = view ? 0 : top
-    strip(-3.18, 3.18, railTop, h, fade(top, h, '#25124691', '#140d35f7', '#110c2b'))
+    const road = fade(top, h, '#25124691', '#140d35f7', '#110c2b')
+    for (const s of [-1, 1]) strip(s, s * 3.18, railTop, h, road)
     if (view && mirror) {
       c.drawImage(mirror, view.left, view.top, view.width, view.height)
       c.fillStyle = fade(
@@ -122,9 +127,14 @@ export class Lanes {
       )
       c.fillRect(view.left, view.top, view.width, view.height)
     }
-    for (let lane = -3; lane < 3; lane++) {
-      if (lane === 1 || lane === -2) strip(lane, lane + 1, top, h, '#997fff12')
-      strip(lane - 0.008, lane + 0.008, railTop, h, lane === 0 ? '#d7caffb0' : '#cbbaff60')
+    // Keep marks, beat lines, and chord cues on their own side of the face.
+    for (const side of sides) {
+      const s = side ? 1 : -1
+      const tint = handColors[side]
+      strip(s, s * 3, railTop, h, view ? '#110b2844' : '#20134024')
+      strip(s, s * 2, railTop, h, '#997fff12')
+      strip(s, s * 1.02, railTop, h, tint)
+      strip(s * 1.99, s * 2.01, railTop, h, '#cbbaff8a')
     }
     for (let k = 0; k < 11; k++) {
       const tick = Math.ceil(beat * 2) + k
@@ -132,7 +142,7 @@ export class Lanes {
       if (y < top) continue
       const bar = tick % 8 === 0
       c.fillStyle = bar ? '#dbc9ff55' : tick % 2 ? '#dccaff0c' : '#dacbff21'
-      c.fillRect(x(-3, y), y, pitch(y) * 6, bar ? 2 : 1)
+      for (const s of [-1, 1]) c.fillRect(x(s, y), y, s * pitch(y) * 2, bar ? 2 : 1)
     }
     for (const side of sides) {
       const s = side ? 1 : -1,
@@ -155,7 +165,7 @@ export class Lanes {
         )
         strip(s * lane, s * (lane + 1), line, h, fade(line, h, tint + '90', tint + '00'))
       }
-      for (let n = 0; n < 3; n++) {
+      for (const n of playableLanes) {
         const a = (n + 0.5) * s,
           cx = x(a, line)
         const hit = lane === n
@@ -169,7 +179,7 @@ export class Lanes {
       }
     }
     c.fillStyle = '#fff'
-    c.fillRect(x(-3.08, line), line - 1, unit * 6.16, 2 + pulse * 1.5)
+    for (const s of [-1, 1]) c.fillRect(x(s, line), line - 1, s * unit * 2.08, 2 + pulse * 1.5)
 
     // Draw the back of the stream first so close notes cover distant tails.
     for (let i = run.notes.length - 1; i >= 0; i--) {
@@ -192,13 +202,10 @@ export class Lanes {
         }
       }
       if (y >= top) {
-        if (n.double && n.side === 1 && !n.sustain) {
-          const other = run.notes[i - 1]
-          if (other?.time === n.time && !other.grade) {
-            const start = x(-other.lane - 0.5, y)
-            c.fillStyle = gold + '9c'
-            c.fillRect(start, y - 1, cx - start, 2)
-          }
+        if (n.double && !n.sustain) {
+          const s = n.side ? 1 : -1
+          c.fillStyle = gold + 'b0'
+          c.fillRect(x(s, y), y - 1, s * u * 2, 2)
         }
         const width = n.sustain ? 0.62 : 0.91,
           height = n.sustain ? 0.112 : 0.222
@@ -266,15 +273,15 @@ export class Lanes {
         c.globalAlpha = Math.min(1, (0.42 - age) * 8)
         c.textAlign = 'center'
         c.textBaseline = 'middle'
-        c.font = 'italic 900 ' + Math.min(h * 0.044, unit * 0.24) + 'px Nunito,sans-serif'
+        c.font = 'italic 900 ' + Math.min(h * 0.044, unit * 0.197) + 'px Nunito,sans-serif'
         c.lineJoin = 'round'
         c.lineWidth = unit * 0.053
         c.strokeStyle = ink
         const text = hit.grade.toUpperCase()
         const y = line - h * (0.08 + (reduced ? 0 : Math.min(age, 0.2) * 0.093))
-        c.strokeText(text, cx, y)
+        c.strokeText(text, cx, y, unit * 0.9)
         c.fillStyle = hit.grade === 'perfect' ? gold : hit.grade === 'good' ? tint : '#e9deff'
-        c.fillText(text, cx, y)
+        c.fillText(text, cx, y, unit * 0.9)
         c.globalAlpha = 1
       }
 

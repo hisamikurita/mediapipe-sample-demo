@@ -20,7 +20,7 @@ export class Soundtrack {
     if (song === this.song && this.buffer) return
     const request = new AbortController()
     this.loading = request
-    const response = await fetch('../' + song.id + '.mp3', { signal: request.signal })
+    const response = await fetch('../' + song.id + '.mp3?bpm=' + song.bpm, { signal: request.signal })
     if (!response.ok) throw Error('music')
     const decoded = await this.ctx!.decodeAudioData(await response.arrayBuffer())
     if (request.signal.aborted) return

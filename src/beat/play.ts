@@ -2,15 +2,14 @@ import { chart, type Note, type Side, type Song } from './music.ts'
 import type { Point } from '../hands.ts'
 
 export type Grade = 'perfect' | 'good' | 'miss'
-// x is measured in lane widths from each half's innermost lane centre.
+// Each half spans three equal columns. Column 0 lies in the face area.
 // y is the original vertical fraction of the camera image.
 export type Cursor = { x: number; y: number; age: number }
 export type Pair = readonly [Cursor, Cursor]
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-export const selected = (paw: Cursor) =>
-  paw.age <= 0.15 && paw.x >= -0.5 ? clamp(Math.round(paw.x), 0, 2) : -1
+export const selected = (paw: Cursor) => (paw.age <= 0.15 && paw.x >= 0.5 ? Math.min(Math.round(paw.x), 2) : -1)
 
-// The full, uncropped image spans six straight lanes. Both the overlay and
+// The full image spans two lanes, a two-column gap, then two lanes. The overlay and
 // the judge use these coordinates even after a resize or aspect ratio change.
 export function field(width: number, height: number, aspect: number) {
   const w = Math.min(width * 0.65, height * 1.28, height * aspect)
@@ -28,7 +27,7 @@ export class Paws {
     // current frame only, so a missing hand cannot leave a sticky target.
     this.points = !b && a && a.x >= 0.5 ? [undefined, a] : points
     this.capturedAt = ms
-    return !!b && a.x < 0.5 && b.x >= 0.5 && b.x - a.x >= 0.16
+    return !!b && a.x <= 1 / 3 && b.x >= 2 / 3
   }
 
   at(now: number): Pair {
@@ -36,7 +35,7 @@ export class Paws {
       const p = this.points[side]
       if (!p) return { x: 0, y: 0, age: Infinity }
       return {
-        x: (p.x - 0.5) * (side ? 6 : -6) - 0.5,
+        x: side ? p.x * 6 - 3.5 : 2.5 - p.x * 6,
         y: p.y,
         age: Math.max(0, now - this.capturedAt) / 1000,
       }
